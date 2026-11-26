@@ -22,14 +22,12 @@ pub struct DungeonRun {
     pub pools: Skills,
     /// The pools' starting values (base skills + gear when the run began).
     pub max_pools: Skills,
-    /// Gold found this run. Only added to the character's gold on a safe exit.
-    pub gold_found: u32,
 }
 
 impl DungeonRun {
     /// Start a run on `deck`'s floor with full pools.
     pub fn new(deck: Deck, max_pools: Skills) -> Self {
-        Self { deck, pools: max_pools, max_pools, gold_found: 0 }
+        Self { deck, pools: max_pools, max_pools }
     }
 
     pub fn floor(&self) -> u32 {

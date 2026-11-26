@@ -17,7 +17,7 @@ pub enum EquipLocation {
     Bag,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum Rarity {
     #[default]
@@ -28,17 +28,20 @@ pub enum Rarity {
     Never, // shop or quest only; never drops
 }
 
-impl Rarity {
-    /// Relative chance of being picked. Higher means more likely.
-    pub fn weight(self) -> u32 {
-        match self {
-            Rarity::Common => 100,
-            Rarity::Uncommon => 40,
-            Rarity::Rare => 10,
-            Rarity::Legendary => 2,
-            Rarity::Never => 0,
-        }
-    }
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ItemCategory {
+    /// Used up: potions, bandages, scrolls.
+    Consumable,
+    /// One- or two-handed weapons.
+    Weapon,
+    /// Head, chest, gloves, legs and feet.
+    Armor,
+    /// Neck and finger slots.
+    Accessory,
+    Bag,
+    /// Not equippable and not usable: keys, gems, quest items.
+    Misc,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -60,7 +63,7 @@ pub struct Item {
     pub id: String,
     pub name: String,
     pub codex: String,
-    pub level: i32,
+    pub level: u32,
     pub value: u32,
     #[serde(default)]
     pub rarity: Rarity,
@@ -74,4 +77,29 @@ pub struct Item {
     pub effects: Vec<Effect>,
     #[serde(default)]
     pub stackable: bool,
+}
+
+impl Item {
+    /// This item's category, based on where it equips and whether it has uses.
+    pub fn category(&self) -> ItemCategory {
+        match self.equip_to {
+            Some(EquipLocation::Weapon | EquipLocation::Weapon2h) => ItemCategory::Weapon,
+            Some(
+                EquipLocation::Head
+                | EquipLocation::Chest
+                | EquipLocation::Gloves
+                | EquipLocation::Legs
+                | EquipLocation::Feet,
+            ) => ItemCategory::Armor,
+            Some(EquipLocation::Neck | EquipLocation::Finger) => ItemCategory::Accessory,
+            Some(EquipLocation::Bag) => ItemCategory::Bag,
+            None if self.uses.is_some() => ItemCategory::Consumable,
+            None => ItemCategory::Misc,
+        }
+    }
+
+    /// Whether loot tables may pick this item.
+    pub fn can_drop(&self) -> bool {
+        self.rarity != Rarity::Never
+    }
 }

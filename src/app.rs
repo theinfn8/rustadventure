@@ -2,18 +2,17 @@ use std::time::{Duration, Instant};
 use ratatui::crossterm::event::{self, Event};
 use ratatui::widgets::{Block, Borders, Paragraph, Wrap, Scrollbar, ScrollbarOrientation, ScrollbarState};
 use ratatui::{DefaultTerminal, Frame};
+use ratatui::text::Line;
 use ratatui::layout::{Constraint, Layout, Margin, Spacing};
 use ratatui::symbols::merge::MergeStrategy;
-use ratatui::text::Line;
 
+use crate::character::Character;
+use crate::dungeon_run::DungeonRun;
+use crate::inventory::InventoryItem;
 use crate::enemy::{Enemy, EnemyEvent};
 use crate::menus::{handle_key, hint_text};
 use crate::mob::DamageType;
-use crate::character::Character;
-use crate::inventory::InventoryItem;
-use crate::popup::Popup;
-use crate::deck::Deck;
-use crate::dungeon_run::DungeonRun;
+use crate::popup::{Popup, Spinner};
 
 const HEART_RATE: Duration = Duration::from_millis(100);
 
@@ -28,43 +27,25 @@ impl AppLocation {
     pub fn name(&self) -> &'static str {
         match self {
             AppLocation::Town(TownLocation::TownSquare) => "town square",
-            AppLocation::Town(TownLocation::Bank) => "bank",
             AppLocation::Town(TownLocation::Guild) => "guild",
             AppLocation::Town(TownLocation::Blacksmith) => "blacksmith",
             AppLocation::Town(TownLocation::Arcanist) => "arcanist",
             AppLocation::Town(TownLocation::Trainer) => "trainer",
+            AppLocation::Town(TownLocation::Bank) => "bank",
+            AppLocation::Town(TownLocation::Temple) => "temple",
             AppLocation::Dungeon(_) => "dungeon",
         }
     }
 
-    /// Flavor text shown when the player arrives. `None` means no description.
     pub fn description(&self) -> Option<&'static str> {
         match self {
-            AppLocation::Town(TownLocation::TownSquare) => Some(
-                "Merchants shout over one another as adventurers come and go around the old fountain.",
-            ),
-            AppLocation::Town(TownLocation::Bank) => Some(
-                "The bank is quiet with a stark solemnity as the bankers efficiently carry out their business.",
-            ),
-            AppLocation::Town(TownLocation::Guild) => Some(
-                "Smoke hangs under the rafters. Every table holds someone you'd rather not owe money to.",
-            ),
-            AppLocation::Town(TownLocation::Blacksmith) => Some(
-                "Heat rolls out of the forge. The smith doesn't look up from the anvil.",
-            ),
-            AppLocation::Town(TownLocation::Arcanist) => Some(
-                "Shelves of glowing vials line the walls, and the air tastes faintly of copper.",
-            ),
-            AppLocation::Town(TownLocation::Trainer) => Some(
-                "The practice yard is packed dirt, battered dummies, and one very patient instructor.",
-            ),
-            AppLocation::Dungeon(DungeonLocation::Exploring) => Some(
-                "Cold, damp stone closes in around you. Somewhere ahead, something skitters.",
+            AppLocation::Town(TownLocation::Temple) => Some(
+                "Incense smoke drifts between pale stone columns. Rows of cots line the far wall, a few of them occupied.",
             ),
             AppLocation::Dungeon(DungeonLocation::Entrance) => Some(
-                "You stand at the entrance to the dungeon. Some adventurers mill about as they prepare to delve.",
+                "A crumbling archway of grey stone frames a stair leading down into the dark.",
             ),
-            AppLocation::Dungeon(_) => None, // fights, chests and traps describe themselves
+            _ => None,
         }
     }
 }
@@ -73,10 +54,11 @@ impl AppLocation {
 pub enum TownLocation {
     TownSquare,
     Guild,
-    Bank,
     Blacksmith,
     Arcanist,
     Trainer,
+    Bank,
+    Temple,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -84,50 +66,45 @@ pub enum DungeonLocation {
     Entrance,
     Exploring,
     Monster,
-    Treasure,
     Trap,
     BossDoor,
     Stairs,
 }
+
+
 pub struct App {
     pub running: bool,
     pub location: AppLocation,
     pub active_enemy: Option<Enemy>,
     pub buffer: Vec<String>,
     pub character: Character,
-    pub attack_cooldown: u32,
-    pub attack_cooldown_max: u32,
     pub popup: Option<Popup>,
+    /// The number picker (e.g. for gold amounts), drawn on top like a popup.
+    pub spinner: Option<Spinner>,
+    /// The current trip into the dungeon, if any.
     pub run: Option<DungeonRun>,
+    /// Ticks until the player can attack again (0 = ready).
+    pub attack_cooldown: u32,
+    /// The full length of the current cooldown, for drawing the readiness bar.
+    pub attack_cooldown_max: u32,
+    /// Items found with a full bag, waiting for the player to swap or leave them.
+    pub pending_loot: Vec<InventoryItem>,
 }
 
 impl App {
     pub fn new() -> Self {
-        // TEMP: starting test gear
-        let mut character = Character::new("Chris");
-        character.gear.main_hand = InventoryItem::new("superior_sword");
-        character.gear.head = InventoryItem::new("leather_cap");
-        character.gear.chest = InventoryItem::new("leather_jerkin");
-        character.gear.gloves = InventoryItem::new("leather_gloves");
-        character.gear.feet = InventoryItem::new("soft_leather_boots");
-        for id in ["healing_potion", "healing_potion", "bandage", "lockpick"] {
-            if let Some(item) = InventoryItem::new(id) {
-                let _ = character.inventory.add(item);
-            }
-        }
-        character.gold = 120;
-        // TEMP: starting test gear
-
         Self {
             running: true,
             location: AppLocation::Town(TownLocation::TownSquare),
             active_enemy: None,
             buffer: Vec::new(),
-            character: character,
+            character: Character::new("Chris"),
+            popup: None,
+            spinner: None,
+            run: None,
             attack_cooldown: 0,
             attack_cooldown_max: 0,
-            popup: None,
-            run: None,
+            pending_loot: Vec::new(),
         }
     }
 
@@ -155,10 +132,11 @@ impl App {
         Ok(())
     }
 
+    
+
     fn on_tick(&mut self) {
         // Add heartbeat logic here
         self.attack_cooldown = self.attack_cooldown.saturating_sub(1);
-
         let mut rng = rand::rng();
 
         let event = match self.location {
@@ -186,84 +164,20 @@ impl App {
         self.buffer.push(format!("{text} ({damage} {damage_type} damage)"));
     }
 
-    fn panel(title: &str) -> Block<'_> {
-        Block::bordered().title(title).merge_borders(MergeStrategy::Exact)
-    }
-
-    /// Name, level/XP, hits and skills. `inner` is the box's width inside its borders.
-    fn stats_widget(&self, inner: u16) -> Paragraph<'static> {
-        let c = &self.character;
-        let base = c.skills;
-        let max = c.total_skills();
-        let current = self.run.as_ref().map_or(max, |run| run.pools);
-
-        let half = (inner / 2) as usize;
-        let skill_line = |name: &str, base: i32, current: i32, max: i32| {
-            Line::from(format!("{name:<9}({base}): {current}/{max}"))
-        };
-
-        let lines = vec![
-            Line::from(c.name.clone()).centered(),
-            Line::from(format!("{:<half$}{}", format!("Level: {}", c.level), format!("XP: {}", c.xp))),
-            Line::from(format!("Hits: {}/{}", c.current_hits, c.max_hits)),
-            skill_line("Combat", base.combat, current.combat, max.combat),
-            skill_line("Defense", base.defense, current.defense, max.defense),
-            skill_line("Arcana", base.arcana, current.arcana, max.arcana),
-            skill_line("Thievery", base.thievery, current.thievery, max.thievery),
-        ];
-        Paragraph::new(lines).block(Self::panel("Stats"))
-    }
-
-    /// Four hotkey slots, numbered from `first_key`. Placeholder until abilities exist.
-    fn slots_widget(title: &'static str, first_key: u32) -> Paragraph<'static> {
-        let lines: Vec<Line> = (first_key..first_key + 4)
-            .map(|key| Line::from(format!("{key} -")))
-            .collect();
-        Paragraph::new(lines).block(Self::panel(title))
-    }
-
-    /// Gold, then the bag's contents. The title shows slots used out of the maximum.
-    fn inventory_widget(&self) -> Paragraph<'static> {
-        let c = &self.character;
-        let gold = match &self.run {
-            Some(run) if run.gold_found > 0 => format!("Gold: {} (+{} found)", c.gold, run.gold_found),
-            _ => format!("Gold: {}", c.gold),
-        };
-        let mut lines = vec![Line::from(gold), Line::from("")];
-        lines.extend(c.inventory.iter().map(|entry| Line::from(entry.label())));
-        if c.inventory.is_empty() {
-            lines.push(Line::from("(empty)"));
-        }
-        let title = format!("(I)nventory {}/{}", c.inventory.len(), c.inventory_slots());
-        Paragraph::new(lines).block(Block::bordered().title(title).merge_borders(MergeStrategy::Exact))
-    }
-
-    fn attack_readiness(&self) -> Line<'static> {
-        const WIDTH: u32 = 10;
-        if self.attack_cooldown == 0 || self.attack_cooldown_max == 0 {
-            return Line::from(" Attack: ready ");
-        }
-        let done = self.attack_cooldown_max - self.attack_cooldown;
-        let filled = (done * WIDTH / self.attack_cooldown_max) as usize;
-        let bar = format!("{}{}", "■".repeat(filled), "□".repeat(WIDTH as usize - filled));
-        Line::from(format!(" Attack: {bar} "))
-    }
-
     pub fn render(&mut self, frame: &mut Frame) {
-        let [left, right] = Layout::horizontal([
-            Constraint::Percentage(70),
-            Constraint::Percentage(30)
-        ])
-            .spacing(Spacing::Overlap(1))
-            .areas(frame.area());
-
-        let [description, input] = Layout::vertical([
+        // The hint bar runs along the whole bottom; everything else sits above it.
+        let [main, input] = Layout::vertical([
             Constraint::Fill(1),
             Constraint::Length(3)
         ])
             .spacing(Spacing::Overlap(1))
-            .areas(left);
-
+            .areas(frame.area());
+        let [description, right] = Layout::horizontal([
+            Constraint::Percentage(70),
+            Constraint::Fill(1), // the rest, so the right edge always meets the screen edge
+        ])
+            .spacing(Spacing::Overlap(1))
+            .areas(main);
         let [stats, attacks, defenses, inv] = Layout::vertical([
             Constraint::Length(9), // name, level/xp, hits, 4 skills + borders
             Constraint::Length(6), // 4 slots + borders
@@ -314,14 +228,80 @@ impl App {
             frame.render_stateful_widget(scrollbar, description.inner(Margin { vertical: 1, horizontal: 0 }), &mut scrollbar_state);
         }
         frame.render_widget(hintbar, input);
+        //frame.render_widget(Paragraph::new("(Q)uit"), input);
         frame.render_widget(stats_box, stats);
         frame.render_widget(attacks_box, attacks);
         frame.render_widget(defenses_box, defenses);
         frame.render_widget(inventory_box, inv);
 
+        // Popups go last so they draw on top of everything else.
         if let Some(popup) = self.popup.as_mut() {
             popup.render(frame);
         }
+        if let Some(spinner) = &self.spinner {
+            spinner.render(frame);
+        }
+
     }
 
+    /// A bordered box with the given title, matching the rest of the UI.
+    fn panel(title: &str) -> Block<'_> {
+        Block::bordered().title(title).merge_borders(MergeStrategy::Exact)
+    }
+
+    /// Name, level/XP, hits and skills. `inner` is the box's width inside its borders.
+    fn stats_widget(&self, inner: u16) -> Paragraph<'static> {
+        let c = &self.character;
+        let base = c.skills;
+        let max = c.total_skills();
+        // During a run, show what's left to spend; in town, everything is full.
+        let current = self.run.as_ref().map_or(max, |run| run.pools);
+
+        let half = (inner / 2) as usize;
+        let skill_line = |name: &str, base: i32, current: i32, max: i32| {
+            Line::from(format!("{name:<9}({base}): {current}/{max}"))
+        };
+
+        let lines = vec![
+            Line::from(c.name.clone()).centered(),
+            Line::from(format!("{:<half$}{}", format!("Level: {}", c.level), format!("XP: {}", c.xp))),
+            Line::from(format!("Hits: {}/{}", c.current_hits, c.max_hits)),
+            skill_line("Combat", base.combat, current.combat, max.combat),
+            skill_line("Defense", base.defense, current.defense, max.defense),
+            skill_line("Arcana", base.arcana, current.arcana, max.arcana),
+            skill_line("Thievery", base.thievery, current.thievery, max.thievery),
+        ];
+        Paragraph::new(lines).block(Self::panel("Stats"))
+    }
+
+    /// Four hotkey slots, numbered from `first_key`. Placeholder until abilities exist.
+    fn slots_widget(title: &'static str, first_key: u32) -> Paragraph<'static> {
+        let lines: Vec<Line> = (first_key..first_key + 4)
+            .map(|key| Line::from(format!("{key} -")))
+            .collect();
+        Paragraph::new(lines).block(Self::panel(title))
+    }
+
+    /// The bag's contents. The title shows slots used out of the maximum, and gold carried.
+    fn inventory_widget(&self) -> Paragraph<'static> {
+        let c = &self.character;
+        let mut lines: Vec<Line> = c.inventory.iter().map(|entry| Line::from(entry.label())).collect();
+        if c.inventory.is_empty() {
+            lines.push(Line::from("(empty)"));
+        }
+        let title = format!("(I)nventory {}/{} · {} gold", c.inventory.len(), c.inventory_slots(), c.gold);
+        Paragraph::new(lines).block(Block::bordered().title(title).merge_borders(MergeStrategy::Exact))
+    }
+
+    /// "Attack: ready" or a filling bar while recovering, for the hint bar's border.
+    fn attack_readiness(&self) -> Line<'static> {
+        const WIDTH: u32 = 10;
+        if self.attack_cooldown == 0 || self.attack_cooldown_max == 0 {
+            return Line::from(" Attack: ready ");
+        }
+        let done = self.attack_cooldown_max - self.attack_cooldown;
+        let filled = (done * WIDTH / self.attack_cooldown_max) as usize;
+        let bar = format!("{}{}", "■".repeat(filled), "□".repeat(WIDTH as usize - filled));
+        Line::from(format!(" Attack: {bar} "))
+    }
 }

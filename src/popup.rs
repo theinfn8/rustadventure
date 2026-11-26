@@ -1,7 +1,7 @@
 use ratatui::layout::Constraint;
-use ratatui::style::{Style};
+use ratatui::style::{Style, Stylize};
 use ratatui::text::Line;
-use ratatui::widgets::{Block, Clear, List, ListItem, ListState};
+use ratatui::widgets::{Block, Clear, List, ListItem, ListState, Paragraph};
 use ratatui::Frame;
 
 /// What the popup is for. Decides what happens when the player picks an entry.
@@ -10,6 +10,17 @@ pub enum PopupKind {
     Inventory,
     Attacks,
     Defenses,
+    /// The bag is full: pick something to drop for the found item, or leave it.
+    SwapLoot,
+    /// Bank: choose how much gold to deposit or withdraw.
+    DepositGold,
+    WithdrawGold,
+    /// Bank: choose a bag item to store, or a stored item to take back.
+    StoreItem,
+    RetrieveItem,
+    /// Bank: how many from the stack at this index to store or take back.
+    StoreAmount(usize),
+    RetrieveAmount(usize),
 }
 
 /// A centered list the player scrolls with the arrow keys and picks from with Enter.
@@ -76,5 +87,76 @@ impl Popup {
                 .highlight_style(Style::new().reversed());
             frame.render_stateful_widget(list, area, &mut self.state);
         }
+    }
+}
+
+/// A centered number picker: arrow keys change the value by 1, PgUp/PgDn by 10,
+/// Home/End jump to the limits, Enter confirms.
+#[derive(Debug, Clone)]
+pub struct Spinner {
+    pub kind: PopupKind,
+    pub title: String,
+    min: u32,
+    max: u32,
+    value: u32,
+    /// Shown after the number, e.g. "gold" gives "120 gold", "of 10" gives "3 of 10".
+    suffix: String,
+}
+
+impl Spinner {
+    /// A spinner from `min` to `max`, starting at `start` (clamped into range).
+    pub fn new(
+        kind: PopupKind,
+        title: impl Into<String>,
+        suffix: impl Into<String>,
+        min: u32,
+        max: u32,
+        start: u32,
+    ) -> Self {
+        let max = max.max(min);
+        Self {
+            kind,
+            title: title.into(),
+            min,
+            max,
+            value: start.clamp(min, max),
+            suffix: suffix.into(),
+        }
+    }
+
+    pub fn value(&self) -> u32 {
+        self.value
+    }
+
+    /// Change the value by `delta`, staying within min and max.
+    pub fn step(&mut self, delta: i64) {
+        self.value = (self.value as i64 + delta).clamp(self.min as i64, self.max as i64) as u32;
+    }
+
+    pub fn to_min(&mut self) {
+        self.value = self.min;
+    }
+
+    pub fn to_max(&mut self) {
+        self.value = self.max;
+    }
+
+    pub fn render(&self, frame: &mut Frame) {
+        let area = frame
+            .area()
+            .centered(Constraint::Length(36), Constraint::Length(7));
+        let block = Block::bordered()
+            .title(Line::from(self.title.as_str()).centered())
+            .border_style(Style::new().yellow());
+
+        let lines = vec![
+            Line::from(""),
+            Line::from("▲").centered(),
+            Line::from(format!("{} {}", self.value, self.suffix)).centered().bold(),
+            Line::from("▼").centered(),
+            Line::from(format!("{} – {}", self.min, self.max)).centered().dim(),
+        ];
+        frame.render_widget(Clear, area);
+        frame.render_widget(Paragraph::new(lines).block(block), area);
     }
 }

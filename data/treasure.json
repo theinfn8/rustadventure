@@ -1,0 +1,207 @@
+[
+  {
+    "code": 1,
+    "name": "standard",
+    "rarity_odds": {
+      "common": 85,
+      "uncommon": 15
+    },
+    "rewards": [
+      {
+        "type": "gold",
+        "per_level_min": 3,
+        "per_level_max": 8
+      },
+      {
+        "type": "item",
+        "level_offset_min": -1,
+        "level_offset_max": 0,
+        "categories": [
+          "consumable"
+        ],
+        "chance": 25
+      },
+      {
+        "type": "item",
+        "level_offset_min": -1,
+        "level_offset_max": 0,
+        "categories": [
+          "weapon",
+          "armor"
+        ],
+        "chance": 8
+      }
+    ]
+  },
+  {
+    "code": 2,
+    "name": "generous",
+    "rarity_odds": {
+      "common": 85,
+      "uncommon": 15
+    },
+    "rewards": [
+      {
+        "type": "gold",
+        "per_level_min": 4,
+        "per_level_max": 10
+      },
+      {
+        "type": "item",
+        "level_offset_min": -1,
+        "level_offset_max": 0,
+        "categories": [
+          "consumable"
+        ],
+        "chance": 40
+      },
+      {
+        "type": "item",
+        "level_offset_min": -1,
+        "level_offset_max": 0,
+        "categories": [
+          "weapon",
+          "armor"
+        ],
+        "chance": 20
+      }
+    ]
+  },
+  {
+    "code": 3,
+    "name": "hoard",
+    "rarity_odds": {
+      "common": 85,
+      "uncommon": 15
+    },
+    "rewards": [
+      {
+        "type": "gold",
+        "base": 5,
+        "per_level_min": 8,
+        "per_level_max": 15
+      },
+      {
+        "type": "item",
+        "level_offset_min": -1,
+        "level_offset_max": 0,
+        "categories": [
+          "consumable"
+        ],
+        "chance": 15
+      }
+    ]
+  },
+  {
+    "code": 4,
+    "name": "supplies",
+    "rarity_odds": {
+      "common": 85,
+      "uncommon": 15
+    },
+    "rewards": [
+      {
+        "type": "gold",
+        "per_level_min": 1,
+        "per_level_max": 4
+      },
+      {
+        "type": "item",
+        "level_offset_min": -1,
+        "level_offset_max": 0,
+        "categories": [
+          "consumable"
+        ],
+        "chance": 70
+      },
+      {
+        "type": "item",
+        "level_offset_min": -1,
+        "level_offset_max": 0,
+        "categories": [
+          "consumable"
+        ],
+        "chance": 30
+      }
+    ]
+  },
+  {
+    "code": 5,
+    "name": "chest",
+    "rarity_odds": {
+      "common": 85,
+      "uncommon": 15
+    },
+    "rewards": [
+      {
+        "type": "gold",
+        "base": 5,
+        "per_level_min": 5,
+        "per_level_max": 12
+      },
+      {
+        "type": "item",
+        "level_offset_min": -1,
+        "level_offset_max": 0,
+        "categories": [
+          "consumable"
+        ],
+        "chance": 50
+      },
+      {
+        "type": "item",
+        "level_offset_min": -1,
+        "level_offset_max": 0,
+        "categories": [
+          "weapon",
+          "armor"
+        ],
+        "chance": 30
+      }
+    ]
+  },
+  {
+    "code": 6,
+    "name": "boss",
+    "rarity_odds": {
+      "common": 50,
+      "uncommon": 35,
+      "rare": 15
+    },
+    "rewards": [
+      {
+        "type": "gold",
+        "base": 20,
+        "per_level_min": 15,
+        "per_level_max": 25
+      },
+      {
+        "type": "item",
+        "level_offset_min": -1,
+        "level_offset_max": 1,
+        "categories": [
+          "weapon",
+          "armor"
+        ]
+      },
+      {
+        "type": "item",
+        "level_offset_min": -1,
+        "level_offset_max": 1,
+        "categories": [
+          "weapon",
+          "armor"
+        ],
+        "chance": 50
+      },
+      {
+        "type": "item",
+        "level_offset_min": -1,
+        "level_offset_max": 0,
+        "categories": [
+          "consumable"
+        ]
+      }
+    ]
+  }
+]

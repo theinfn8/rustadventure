@@ -13,11 +13,12 @@ mod theme;
 mod deck;
 mod combat;
 mod dungeon_run;
+mod treasure;
 
 use crate::app::App;
 
 
 fn main() -> Result<std::io::Result<()>, Box<dyn std::error::Error>> {
-    data::init_game_data()?;
+    data::init()?;
     Ok(ratatui::run(|terminal| App::new().run(terminal)))
 }
