@@ -126,6 +126,25 @@ impl Inventory {
         }
     }
 
+    /// Use up one of the entry at `index`: one from a stack, or one charge from a
+    /// charged item. The entry is removed when nothing is left.
+    pub fn use_one(&mut self, index: usize) {
+        let Some(entry) = self.items.get_mut(index) else { return };
+        let empty = match entry.charges.as_mut() {
+            Some(charges) => {
+                *charges = charges.saturating_sub(1);
+                *charges == 0
+            }
+            None => {
+                entry.quantity = entry.quantity.saturating_sub(1);
+                entry.quantity == 0
+            }
+        };
+        if empty {
+            self.items.remove(index);
+        }
+    }
+
     /// Change the slot limit, e.g. after equipping a different bag.
     /// Entries that no longer fit are removed, most recently added first, and returned
     /// so the caller can move them to the bank.

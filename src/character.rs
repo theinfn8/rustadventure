@@ -75,6 +75,23 @@ impl Slot {
         }
     }
 
+    /// Name for menus and messages.
+    pub fn name(self) -> &'static str {
+        match self {
+            Slot::Head => "Head",
+            Slot::Chest => "Chest",
+            Slot::Gloves => "Gloves",
+            Slot::Legs => "Legs",
+            Slot::Feet => "Feet",
+            Slot::Neck => "Neck",
+            Slot::Finger1 => "Ring 1",
+            Slot::Finger2 => "Ring 2",
+            Slot::MainHand => "Main hand",
+            Slot::OffHand => "Off hand",
+            Slot::Bag => "Bag",
+        }
+    }
+
     pub const ALL: [Slot; 11] = [
         Slot::Head,
         Slot::Neck,

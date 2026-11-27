@@ -21,6 +21,10 @@ pub enum PopupKind {
     /// Bank: how many from the stack at this index to store or take back.
     StoreAmount(usize),
     RetrieveAmount(usize),
+    /// Bank: pick gear from the bag or bank to wear.
+    EquipGear,
+    /// Bank: pick a worn item to take off.
+    UnequipGear,
 }
 
 /// A centered list the player scrolls with the arrow keys and picks from with Enter.
@@ -69,7 +73,7 @@ impl Popup {
         let height = self.items.len().max(1) as u16 + 2;
         let area = frame
             .area()
-            .centered(Constraint::Percentage(40), Constraint::Length(height));
+            .centered(Constraint::Percentage(50), Constraint::Length(height));
 
         let block = Block::bordered()
             .title(Line::from(self.title.as_str()).centered())

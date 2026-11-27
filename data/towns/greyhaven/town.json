@@ -46,6 +46,8 @@
         { "key": "w", "label": "(W)ithdraw Gold", "action": {"type": "bank", "service": "withdraw_gold"} },
         { "key": "s", "label": "(S)tore Item", "action": {"type": "bank", "service": "store_item"} },
         { "key": "r", "label": "(R)etrieve Item", "action": {"type": "bank", "service": "retrieve_item"} },
+        { "key": "g", "label": "(G)ear", "action": {"type": "bank", "service": "equip_gear"} },
+        { "key": "u", "label": "(U)nequip", "action": {"type": "bank", "service": "unequip_gear"} },
         { "key": "e", "label": "(E)xit", "action": {"type": "go_to", "location": "square"} }
       ]
     },

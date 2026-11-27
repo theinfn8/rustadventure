@@ -1,3 +1,4 @@
+use crate::combat::Statuses;
 use crate::deck::Deck;
 use crate::skill::{Skill, Skills};
 
@@ -22,12 +23,14 @@ pub struct DungeonRun {
     pub pools: Skills,
     /// The pools' starting values (base skills + gear when the run began).
     pub max_pools: Skills,
+    /// Poison, confusion and the like. They end when the run does.
+    pub statuses: Statuses,
 }
 
 impl DungeonRun {
     /// Start a run on `deck`'s floor with full pools.
     pub fn new(deck: Deck, max_pools: Skills) -> Self {
-        Self { deck, pools: max_pools, max_pools }
+        Self { deck, pools: max_pools, max_pools, statuses: Statuses::default() }
     }
 
     pub fn floor(&self) -> u32 {

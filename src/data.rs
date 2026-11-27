@@ -6,11 +6,14 @@ use std::path::Path;
 use std::sync::OnceLock;
 
 use crate::boss::Boss;
+use crate::deck;
 use crate::item::{Item, Rarity};
 use crate::menus::{build_town_menu, Choice, GLOBAL_KEYS};
 use crate::mob::Mob;
 use crate::theme::Theme;
 use crate::town::{Town, TownAction};
+use crate::trap::Trap;
+use crate::menus::build_trap_menu;
 use crate::treasure::{eligible_items, level_range, Reward, TreasureTable};
 
 /// Shared data, used by every town.
@@ -24,9 +27,6 @@ pub const START_TOWN: &str = "greyhaven";
 
 /// Shared items can't be this rare or rarer: rare finds belong to a town.
 const MAX_SHARED_RARITY: Rarity = Rarity::Uncommon;
-
-/// Each theme needs at least this many room descriptions; longer floors repeat them.
-const MIN_THEME_DESCRIPTIONS: usize = 5;
 
 /// Everything loaded from the data folder.
 pub struct GameData {
@@ -51,12 +51,17 @@ pub struct TownData {
     pub mob_ids: Vec<String>,
     pub bosses: Vec<Boss>,
     pub themes: Vec<Theme>,
+    /// This dungeon's traps (from its traps.json, if it has one).
+    pub traps: Vec<Trap>,
 }
 
 static GAME_DATA: OnceLock<GameData> = OnceLock::new();
 
 /// Each town's menus, built once from the town data: town id → one menu per location.
 static TOWN_MENUS: OnceLock<HashMap<String, Vec<Vec<Choice>>>> = OnceLock::new();
+
+/// Each trap's counter menu, by trap id.
+static TRAP_MENUS: OnceLock<HashMap<String, Vec<Choice>>> = OnceLock::new();
 
 // ---- Loading ----
 
@@ -157,6 +162,13 @@ pub fn init() -> Result<(), Box<dyn Error>> {
         .map(|t| (t.town.id.clone(), build_town_menu(&t.town)))
         .collect();
     let _ = TOWN_MENUS.set(menus);
+    let trap_menus = get()
+        .towns
+        .values()
+        .flat_map(|t| t.traps.iter())
+        .map(|trap| (trap.id.clone(), build_trap_menu(trap)))
+        .collect();
+    let _ = TRAP_MENUS.set(trap_menus);
 
     // These checks look items up through the loaded data, so they run last.
     validate_treasure()?;
@@ -202,7 +214,19 @@ fn load_town(
     let themes: Vec<Theme> = load(&themes_path)?;
     validate_themes(&themes, &themes_path)?;
 
-    Ok(TownData { town, folder: folder_name, item_ids, mob_ids, bosses, themes })
+    // A dungeon doesn't need traps; without them, trap rooms are simply empty.
+    let traps_path = path("traps.json");
+    let traps: Vec<Trap> =
+        if Path::new(&traps_path).is_file() { load(&traps_path)? } else { Vec::new() };
+    let mut trap_ids = HashSet::new();
+    for trap in &traps {
+        trap.validate().map_err(|e| format!("{traps_path}: {e}"))?;
+        if !trap_ids.insert(trap.id.as_str()) {
+            return Err(format!("{traps_path}: two traps use the id '{}'", trap.id).into());
+        }
+    }
+
+    Ok(TownData { town, folder: folder_name, item_ids, mob_ids, bosses, themes, traps })
 }
 
 // ---- Lookups ----
@@ -241,6 +265,11 @@ pub fn town_menu(town_id: &str, index: usize) -> &'static [Choice] {
         .map_or(&[], Vec::as_slice)
 }
 
+/// A trap's counter menu.
+pub fn trap_menu(trap_id: &str) -> &'static [Choice] {
+    TRAP_MENUS.get().and_then(|menus| menus.get(trap_id)).map_or(&[], Vec::as_slice)
+}
+
 /// The treasure table for a code (a mob's treasure_code).
 pub fn treasure_table(code: u32) -> Option<&'static TreasureTable> {
     get().treasure.get(&code)
@@ -263,6 +292,15 @@ impl TownData {
             .iter()
             .find(|t| t.covers(floor))
             .or_else(|| self.themes.iter().max_by_key(|t| t.max_floor))
+    }
+
+    /// Traps for a floor: those whose level matches it, or the strongest level below it.
+    pub fn traps_for_floor(&'static self, floor: u32) -> Vec<&'static Trap> {
+        let level = self.traps.iter().map(|t| t.level).filter(|&l| l <= floor).max();
+        match level {
+            Some(level) => self.traps.iter().filter(|t| t.level == level).collect(),
+            None => Vec::new(),
+        }
     }
 
     /// What this town's dungeon can drop: the shared items plus the town's own.
@@ -326,10 +364,11 @@ fn validate_themes(themes: &[Theme], path: &str) -> Result<(), Box<dyn Error>> {
         if t.min_floor > t.max_floor {
             return Err(format!("{path}: '{}' has min_floor above max_floor", t.id).into());
         }
-        if t.descriptions.len() < MIN_THEME_DESCRIPTIONS {
+        let needed = deck::max_rooms(t.max_floor) as usize;
+        if t.descriptions.len() < needed {
             return Err(format!(
-                "{path}: '{}' has {} descriptions; at least {MIN_THEME_DESCRIPTIONS} are needed",
-                t.id, t.descriptions.len()
+                "{path}: '{}' has {} descriptions but floor {} can have {} rooms",
+                t.id, t.descriptions.len(), t.max_floor, needed
             )
             .into());
         }
@@ -361,6 +400,17 @@ fn validate_treasure() -> Result<(), Box<dyn Error>> {
     }
 
     for town in data.towns.values() {
+        for trap in &town.traps {
+            if let Some(t) = &trap.treasure {
+                if !data.treasure.contains_key(&t.code) {
+                    return Err(format!(
+                        "{}: trap '{}' guards treasure_code {}, which doesn't exist",
+                        town.folder, trap.id, t.code
+                    )
+                    .into());
+                }
+            }
+        }
         let sources = town.mobs().chain(town.bosses.iter().map(|b| &b.mob));
         for m in sources {
             let code = m.treasure_code;

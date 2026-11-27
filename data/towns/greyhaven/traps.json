@@ -1,0 +1,1090 @@
+[
+  {
+    "id": "tripwire_darts",
+    "name": "Tripwire Darts",
+    "codex": "A thin wire strung across a doorway, rigged to a tube of darts. Old, but still sharp.",
+    "level": 1,
+    "kind": "mechanical",
+    "trigger": "on_enter",
+    "trigger_text": "Your boot catches a taut wire, and something clicks in the wall",
+    "rate": 50,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 2,
+        "damage_type": "Physical"
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Thievery",
+        "cost": 1,
+        "result": "disarm"
+      },
+      {
+        "skill": "Defense",
+        "cost": 1,
+        "result": "brace"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 30
+    }
+  },
+  {
+    "id": "loose_flagstone",
+    "name": "Loose Flagstone",
+    "codex": "A flagstone balanced on a pivot, dropping rubble from above when stepped on.",
+    "level": 1,
+    "kind": "mechanical",
+    "trigger": "on_enter",
+    "trigger_text": "A flagstone tilts beneath you, and dust rains from the ceiling",
+    "rate": 50,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 2,
+        "damage_type": "Earth"
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Thievery",
+        "cost": 1,
+        "result": "disarm"
+      },
+      {
+        "skill": "Defense",
+        "cost": 1,
+        "result": "brace"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 30
+    }
+  },
+  {
+    "id": "rusty_bear_trap",
+    "name": "Rusty Bear Trap",
+    "codex": "Iron jaws hidden under loose straw. Rust has slowed them, but not by much.",
+    "level": 1,
+    "kind": "mechanical",
+    "trigger": "on_enter",
+    "trigger_text": "Rusted jaws creak open in the straw at your feet",
+    "rate": 50,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 2,
+        "damage_type": "Physical"
+      },
+      {
+        "type": "status",
+        "status": "weakened",
+        "rooms": 1
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Thievery",
+        "cost": 1,
+        "result": "disarm"
+      },
+      {
+        "skill": "Defense",
+        "cost": 1,
+        "result": "brace"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 30
+    }
+  },
+  {
+    "id": "needle_lock",
+    "name": "Needle Lock",
+    "codex": "A rigged keyhole with a tiny coated needle inside, waiting for curious fingers.",
+    "level": 1,
+    "kind": "mechanical",
+    "trigger": "on_search",
+    "trigger_text": "Your fingers brush a keyhole, and a needle springs from it",
+    "rate": 40,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 1,
+        "damage_type": "Physical"
+      },
+      {
+        "type": "status",
+        "status": "poisoned",
+        "rooms": 2
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Thievery",
+        "cost": 1,
+        "result": "disarm"
+      },
+      {
+        "skill": "Defense",
+        "cost": 1,
+        "result": "brace"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 40
+    }
+  },
+  {
+    "id": "spring_blade",
+    "name": "Spring Blade",
+    "codex": "A short blade on a coiled spring, hidden behind a loose brick.",
+    "level": 1,
+    "kind": "mechanical",
+    "trigger": "on_search",
+    "trigger_text": "A brick shifts under your hand, and steel scrapes behind it",
+    "rate": 40,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 2,
+        "damage_type": "Physical"
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Thievery",
+        "cost": 1,
+        "result": "disarm"
+      },
+      {
+        "skill": "Defense",
+        "cost": 1,
+        "result": "brace"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 40
+    }
+  },
+  {
+    "id": "pickpocket_snare",
+    "name": "Pickpocket Snare",
+    "codex": "A clever little hook on a cord, built to snag a purse and yank it into a crack in the wall.",
+    "level": 1,
+    "kind": "mechanical",
+    "trigger": "on_search",
+    "trigger_text": "A small hook darts out of the rubble toward your belt",
+    "rate": 40,
+    "effects": [
+      {
+        "type": "steal_gold",
+        "percent": 15
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Thievery",
+        "cost": 1,
+        "result": "disarm"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 40
+    }
+  },
+  {
+    "id": "swinging_log",
+    "name": "Swinging Log",
+    "codex": "A heavy log hung from the rafters on chains, released by a pressure plate.",
+    "level": 2,
+    "kind": "mechanical",
+    "trigger": "on_enter",
+    "trigger_text": "Chains rattle overhead as a pressure plate sinks under your weight",
+    "rate": 48,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 3,
+        "damage_type": "Physical"
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Thievery",
+        "cost": 1,
+        "result": "disarm"
+      },
+      {
+        "skill": "Defense",
+        "cost": 1,
+        "result": "brace"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 32
+    }
+  },
+  {
+    "id": "pit_trap",
+    "name": "Pit Trap",
+    "codex": "A section of false floor over a shallow pit. Shallow enough to survive, deep enough to hurt.",
+    "level": 2,
+    "kind": "mechanical",
+    "trigger": "on_enter",
+    "trigger_text": "The floor groans and begins to give way beneath you",
+    "rate": 48,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 3,
+        "damage_type": "Physical"
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Thievery",
+        "cost": 1,
+        "result": "disarm"
+      },
+      {
+        "skill": "Defense",
+        "cost": 1,
+        "result": "brace"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 32
+    }
+  },
+  {
+    "id": "dart_volley",
+    "name": "Dart Volley",
+    "codex": "Rows of holes along a corridor wall, each hiding a poisoned dart.",
+    "level": 2,
+    "kind": "mechanical",
+    "trigger": "on_enter",
+    "trigger_text": "Tiny holes along the wall click open, one after another",
+    "rate": 48,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 2,
+        "damage_type": "Physical"
+      },
+      {
+        "type": "status",
+        "status": "poisoned",
+        "rooms": 2
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Thievery",
+        "cost": 1,
+        "result": "disarm"
+      },
+      {
+        "skill": "Defense",
+        "cost": 1,
+        "result": "brace"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 32
+    }
+  },
+  {
+    "id": "poison_needle",
+    "name": "Poison Needle",
+    "codex": "A needle tipped with a dark paste, hidden in a pile of old belongings.",
+    "level": 2,
+    "kind": "mechanical",
+    "trigger": "on_search",
+    "trigger_text": "Something sharp pricks your hand as you dig through the debris",
+    "rate": 38,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 1,
+        "damage_type": "Physical"
+      },
+      {
+        "type": "status",
+        "status": "poisoned",
+        "rooms": 3
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Thievery",
+        "cost": 1,
+        "result": "disarm"
+      },
+      {
+        "skill": "Defense",
+        "cost": 1,
+        "result": "brace"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 42
+    }
+  },
+  {
+    "id": "collapsing_shelf",
+    "name": "Collapsing Shelf",
+    "codex": "A rotten shelf of stone tablets, propped up so the slightest touch brings it down.",
+    "level": 2,
+    "kind": "mechanical",
+    "trigger": "on_search",
+    "trigger_text": "The shelf above you shudders as you shift a tablet",
+    "rate": 38,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 3,
+        "damage_type": "Earth"
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Thievery",
+        "cost": 1,
+        "result": "disarm"
+      },
+      {
+        "skill": "Defense",
+        "cost": 1,
+        "result": "brace"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 42
+    }
+  },
+  {
+    "id": "hidden_blade",
+    "name": "Hidden Blade",
+    "codex": "A blade concealed inside a hollow statue, swung by a counterweight.",
+    "level": 2,
+    "kind": "mechanical",
+    "trigger": "on_search",
+    "trigger_text": "The statue's arm jerks as you search beneath it",
+    "rate": 38,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 3,
+        "damage_type": "Physical"
+      },
+      {
+        "type": "status",
+        "status": "weakened",
+        "rooms": 1
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Thievery",
+        "cost": 1,
+        "result": "disarm"
+      },
+      {
+        "skill": "Defense",
+        "cost": 1,
+        "result": "brace"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 42
+    }
+  },
+  {
+    "id": "scything_blade",
+    "name": "Scything Blade",
+    "codex": "A curved blade that sweeps out of a slot in the wall at knee height.",
+    "level": 3,
+    "kind": "mechanical",
+    "trigger": "on_enter",
+    "trigger_text": "A low grinding sound comes from a slot in the wall",
+    "rate": 45,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 4,
+        "damage_type": "Physical"
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Thievery",
+        "cost": 1,
+        "result": "disarm"
+      },
+      {
+        "skill": "Defense",
+        "cost": 1,
+        "result": "brace"
+      },
+      {
+        "skill": "Combat",
+        "cost": 2,
+        "result": "dodge"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 35
+    }
+  },
+  {
+    "id": "spiked_pit",
+    "name": "Spiked Pit",
+    "codex": "A covered pit lined with sharpened stakes. The cover is old, the stakes are not.",
+    "level": 3,
+    "kind": "mechanical",
+    "trigger": "on_enter",
+    "trigger_text": "The ground beneath you cracks like old wood",
+    "rate": 45,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 4,
+        "damage_type": "Physical"
+      },
+      {
+        "type": "status",
+        "status": "weakened",
+        "rooms": 2
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Thievery",
+        "cost": 1,
+        "result": "disarm"
+      },
+      {
+        "skill": "Defense",
+        "cost": 1,
+        "result": "brace"
+      },
+      {
+        "skill": "Combat",
+        "cost": 2,
+        "result": "dodge"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 35
+    }
+  },
+  {
+    "id": "gas_vent",
+    "name": "Gas Vent",
+    "codex": "A clay pipe hidden in the floor that releases a cloud of choking, dizzying gas.",
+    "level": 3,
+    "kind": "mechanical",
+    "trigger": "on_enter",
+    "trigger_text": "A hiss rises from the floor, and the air turns sickly sweet",
+    "rate": 45,
+    "effects": [
+      {
+        "type": "status",
+        "status": "poisoned",
+        "rooms": 3
+      },
+      {
+        "type": "status",
+        "status": "confused",
+        "rooms": 1
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Thievery",
+        "cost": 1,
+        "result": "disarm"
+      },
+      {
+        "skill": "Combat",
+        "cost": 2,
+        "result": "dodge"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 35
+    }
+  },
+  {
+    "id": "spring_spear",
+    "name": "Spring Spear",
+    "codex": "A spear on a powerful spring, hidden behind a wall panel.",
+    "level": 3,
+    "kind": "mechanical",
+    "trigger": "on_search",
+    "trigger_text": "A panel gives slightly under your hand, and something behind it tightens",
+    "rate": 35,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 4,
+        "damage_type": "Physical"
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Thievery",
+        "cost": 1,
+        "result": "disarm"
+      },
+      {
+        "skill": "Defense",
+        "cost": 1,
+        "result": "brace"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 45
+    }
+  },
+  {
+    "id": "oil_fire_trap",
+    "name": "Oil Fire Trap",
+    "codex": "A jar of lamp oil rigged to tip onto a flint striker when disturbed.",
+    "level": 3,
+    "kind": "mechanical",
+    "trigger": "on_search",
+    "trigger_text": "Oil splashes across the floor as a striker scrapes nearby",
+    "rate": 35,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 3,
+        "damage_type": "Fire"
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Thievery",
+        "cost": 1,
+        "result": "disarm"
+      },
+      {
+        "skill": "Defense",
+        "cost": 1,
+        "result": "brace"
+      },
+      {
+        "skill": "Combat",
+        "cost": 2,
+        "result": "dodge"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 45
+    }
+  },
+  {
+    "id": "rot_gas_box",
+    "name": "Rot Gas Box",
+    "codex": "A sealed box that bursts open in a cloud of foul, poisonous spores.",
+    "level": 3,
+    "kind": "mechanical",
+    "trigger": "on_search",
+    "trigger_text": "The lid pops loose, and a cloud of grey spores billows out",
+    "rate": 35,
+    "effects": [
+      {
+        "type": "status",
+        "status": "poisoned",
+        "rooms": 4
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Thievery",
+        "cost": 1,
+        "result": "disarm"
+      },
+      {
+        "skill": "Combat",
+        "cost": 2,
+        "result": "dodge"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 45
+    }
+  },
+  {
+    "id": "crushing_wall",
+    "name": "Crushing Wall",
+    "codex": "A section of wall on hidden rollers, built to grind intruders against the far side.",
+    "level": 4,
+    "kind": "mechanical",
+    "trigger": "on_enter",
+    "trigger_text": "The wall beside you lurches and begins to slide",
+    "rate": 42,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 5,
+        "damage_type": "Earth"
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Thievery",
+        "cost": 2,
+        "result": "disarm"
+      },
+      {
+        "skill": "Defense",
+        "cost": 1,
+        "result": "brace"
+      },
+      {
+        "skill": "Combat",
+        "cost": 2,
+        "result": "dodge"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 38
+    }
+  },
+  {
+    "id": "rune_of_flame",
+    "name": "Rune of Flame",
+    "codex": "A rune of binding etched into the floor, waiting to burst into fire beneath a careless foot.",
+    "level": 4,
+    "kind": "magic",
+    "trigger": "on_enter",
+    "trigger_text": "A rune flares red beneath your feet, and the air turns hot",
+    "rate": 42,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 5,
+        "damage_type": "Fire"
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Arcana",
+        "cost": 2,
+        "result": "disarm"
+      },
+      {
+        "skill": "Defense",
+        "cost": 2,
+        "result": "brace"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 45
+    }
+  },
+  {
+    "id": "pendulum_blade",
+    "name": "Pendulum Blade",
+    "codex": "A great blade on a long arm, swinging down from the dark when a plate is pressed.",
+    "level": 4,
+    "kind": "mechanical",
+    "trigger": "on_enter",
+    "trigger_text": "Something heavy creaks into motion high above you",
+    "rate": 42,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 5,
+        "damage_type": "Physical"
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Thievery",
+        "cost": 2,
+        "result": "disarm"
+      },
+      {
+        "skill": "Defense",
+        "cost": 1,
+        "result": "brace"
+      },
+      {
+        "skill": "Combat",
+        "cost": 2,
+        "result": "dodge"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 38
+    }
+  },
+  {
+    "id": "glyph_of_confusion",
+    "name": "Glyph of Confusion",
+    "codex": "A faintly glowing glyph that scrambles the thoughts of anyone who disturbs it.",
+    "level": 4,
+    "kind": "magic",
+    "trigger": "on_search",
+    "trigger_text": "As you search, a glyph beneath the dust flares violet",
+    "rate": 32,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 2,
+        "damage_type": "Dark"
+      },
+      {
+        "type": "status",
+        "status": "confused",
+        "rooms": 2
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Arcana",
+        "cost": 2,
+        "result": "disarm"
+      },
+      {
+        "skill": "Defense",
+        "cost": 1,
+        "result": "brace"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 50
+    }
+  },
+  {
+    "id": "fire_jet",
+    "name": "Fire Jet",
+    "codex": "A nozzle fed by a buried oil tank, hidden behind a rusted grate.",
+    "level": 4,
+    "kind": "mechanical",
+    "trigger": "on_search",
+    "trigger_text": "A grate rattles, and you smell oil and hot metal",
+    "rate": 32,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 4,
+        "damage_type": "Fire"
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Thievery",
+        "cost": 2,
+        "result": "disarm"
+      },
+      {
+        "skill": "Defense",
+        "cost": 1,
+        "result": "brace"
+      },
+      {
+        "skill": "Combat",
+        "cost": 2,
+        "result": "dodge"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 48
+    }
+  },
+  {
+    "id": "siphon_sigil",
+    "name": "Siphon Sigil",
+    "codex": "A sigil that feeds on the will of whoever touches it, leaving them drained and unfocused.",
+    "level": 4,
+    "kind": "magic",
+    "trigger": "on_search",
+    "trigger_text": "Your hand brushes a carved sigil, and it begins to pulse",
+    "rate": 32,
+    "effects": [
+      {
+        "type": "drain_skill",
+        "skill": "Arcana",
+        "amount": 2
+      },
+      {
+        "type": "drain_skill",
+        "skill": "Defense",
+        "amount": 1
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Arcana",
+        "cost": 2,
+        "result": "disarm"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 50
+    }
+  },
+  {
+    "id": "lightning_rune",
+    "name": "Lightning Rune",
+    "codex": "A rune that gathers the charge in the air and releases it all at once.",
+    "level": 5,
+    "kind": "magic",
+    "trigger": "on_enter",
+    "trigger_text": "The hair on your arms rises as a rune crackles to life",
+    "rate": 38,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 6,
+        "damage_type": "Air"
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Arcana",
+        "cost": 2,
+        "result": "disarm"
+      },
+      {
+        "skill": "Defense",
+        "cost": 2,
+        "result": "brace"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 50
+    }
+  },
+  {
+    "id": "shadow_snare",
+    "name": "Shadow Snare",
+    "codex": "A pool of living shadow that clings to anything that steps into it, sapping its strength.",
+    "level": 5,
+    "kind": "magic",
+    "trigger": "on_enter",
+    "trigger_text": "The shadows around your feet thicken and begin to climb",
+    "rate": 38,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 4,
+        "damage_type": "Dark"
+      },
+      {
+        "type": "status",
+        "status": "weakened",
+        "rooms": 2
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Arcana",
+        "cost": 2,
+        "result": "disarm"
+      },
+      {
+        "skill": "Defense",
+        "cost": 1,
+        "result": "brace"
+      },
+      {
+        "skill": "Combat",
+        "cost": 2,
+        "result": "dodge"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 50
+    }
+  },
+  {
+    "id": "collapsing_ceiling",
+    "name": "Collapsing Ceiling",
+    "codex": "A ceiling held up by a single rotten prop, waiting for one wrong step.",
+    "level": 5,
+    "kind": "mechanical",
+    "trigger": "on_enter",
+    "trigger_text": "A support beam groans, and stones begin to fall around you",
+    "rate": 38,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 7,
+        "damage_type": "Earth"
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Thievery",
+        "cost": 2,
+        "result": "disarm"
+      },
+      {
+        "skill": "Defense",
+        "cost": 2,
+        "result": "brace"
+      },
+      {
+        "skill": "Combat",
+        "cost": 2,
+        "result": "dodge"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 40
+    }
+  },
+  {
+    "id": "cursed_coffer",
+    "name": "Cursed Coffer",
+    "codex": "An ornate coffer cursed to swallow the coin of whoever opens it.",
+    "level": 5,
+    "kind": "magic",
+    "trigger": "on_search",
+    "trigger_text": "The coffer's lid creaks open on its own, and a cold wind pulls at your purse",
+    "rate": 30,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 3,
+        "damage_type": "Dark"
+      },
+      {
+        "type": "steal_gold",
+        "percent": 25
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Arcana",
+        "cost": 2,
+        "result": "disarm"
+      },
+      {
+        "skill": "Defense",
+        "cost": 2,
+        "result": "brace"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 55
+    }
+  },
+  {
+    "id": "frost_glyph",
+    "name": "Frost Glyph",
+    "codex": "A glyph of pale blue that freezes the blood of anyone who disturbs it.",
+    "level": 5,
+    "kind": "magic",
+    "trigger": "on_search",
+    "trigger_text": "Frost spreads from a glyph beneath your fingers",
+    "rate": 30,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 5,
+        "damage_type": "Water"
+      },
+      {
+        "type": "status",
+        "status": "weakened",
+        "rooms": 1
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Arcana",
+        "cost": 2,
+        "result": "disarm"
+      },
+      {
+        "skill": "Defense",
+        "cost": 1,
+        "result": "brace"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 52
+    }
+  },
+  {
+    "id": "venom_spray",
+    "name": "Venom Spray",
+    "codex": "A bladder of concentrated venom hidden in the stonework, rigged to burst when pressed.",
+    "level": 5,
+    "kind": "mechanical",
+    "trigger": "on_search",
+    "trigger_text": "A soft bladder in the wall swells and bulges toward you",
+    "rate": 30,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 3,
+        "damage_type": "Physical"
+      },
+      {
+        "type": "status",
+        "status": "poisoned",
+        "rooms": 4
+      }
+    ],
+    "counters": [
+      {
+        "skill": "Thievery",
+        "cost": 2,
+        "result": "disarm"
+      },
+      {
+        "skill": "Defense",
+        "cost": 1,
+        "result": "brace"
+      },
+      {
+        "skill": "Combat",
+        "cost": 2,
+        "result": "dodge"
+      }
+    ],
+    "treasure": {
+      "code": 5,
+      "chance": 48
+    }
+  }
+]

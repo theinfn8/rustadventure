@@ -15,6 +15,8 @@ mod combat;
 mod dungeon_run;
 mod treasure;
 mod town;
+mod log;
+mod trap;
 
 use crate::app::App;
 

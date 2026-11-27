@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::mob::DamageType;
+use crate::combat::Status;
 use crate::skill::Skill;
 
 #[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq, Hash)]
@@ -28,6 +29,8 @@ pub enum Rarity {
     Never, // shop or quest only; never drops
 }
 
+/// What kind of item this is, for loot tables. Worked out from the item's other
+/// fields (see `Item::category`), so it's never written in items.json.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ItemCategory {
@@ -48,13 +51,19 @@ pub enum ItemCategory {
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Effect {
     Damage { amount: u32, damage_type: DamageType }, // Cause damage to a mob
-    Heal { amount: u32 }, // Increase hits to self
+    Heal { amount: u32 },                            // Increase hits to self
     Defend {
         amount: i32,
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        damage_type: Option<DamageType> }, // Damage reduction for a specific type, None is all types
+        damage_type: Option<DamageType>, // None = all damage types
+    }, // Damage reduction
     Skill { amount: i32, skill: Skill }, // Add to skill
-    Capacity { slots: u32 },
+    Capacity { slots: u32 },             // Extra inventory slots (bags)
+    /// Remove a status, or every status if none is named.
+    Cure {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        status: Option<Status>,
+    },
     Custom { name: String },
 }
 
@@ -67,16 +76,18 @@ pub struct Item {
     pub value: u32,
     #[serde(default)]
     pub rarity: Rarity,
+    #[serde(default)]
+    pub stackable: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub equip_to: Option<EquipLocation>,
+    /// Weapons only: ticks to recover after an attack. If left out, a default
+    /// for one- or two-handed weapons is used.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attack_rate: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub uses: Option<u32>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub effects: Vec<Effect>,
-    #[serde(default)]
-    pub stackable: bool,
 }
 
 impl Item {
@@ -101,5 +112,17 @@ impl Item {
     /// Whether loot tables may pick this item.
     pub fn can_drop(&self) -> bool {
         self.rarity != Rarity::Never
+    }
+}
+
+#[cfg(test)]
+mod t {
+    use super::*;
+    #[test]
+    fn parse() {
+        let v: Vec<Item> = serde_json::from_str(&std::fs::read_to_string("data/items.json").unwrap()).unwrap();
+        let mut ids = std::collections::HashSet::new();
+        for i in &v { assert!(ids.insert(i.id.clone()), "dup {}", i.id); }
+        println!("loaded {}", v.len());
     }
 }

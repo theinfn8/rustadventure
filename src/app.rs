@@ -2,16 +2,20 @@ use std::time::{Duration, Instant};
 use ratatui::crossterm::event::{self, Event};
 use ratatui::widgets::{Block, Borders, Paragraph, Wrap, Scrollbar, ScrollbarOrientation, ScrollbarState};
 use ratatui::{DefaultTerminal, Frame};
+use ratatui::style::{Color, Style};
 use ratatui::text::Line;
 use ratatui::layout::{Constraint, Layout, Margin, Spacing};
 use ratatui::symbols::merge::MergeStrategy;
 
 use crate::character::Character;
+use crate::combat::{Damage, Impact};
 use crate::dungeon_run::DungeonRun;
+use crate::log::MessageLog;
 use crate::inventory::InventoryItem;
 use crate::enemy::{Enemy, EnemyEvent};
 use crate::dungeon_run::RunEnd;
-use crate::menus::{end_run, handle_key, hint_text};
+use crate::menus::{end_run, handle_key, hint_text, trap_goes_off};
+use crate::trap::ActiveTrap;
 use crate::mob::DamageType;
 use crate::popup::{Popup, Spinner};
 use crate::data;
@@ -43,7 +47,8 @@ pub struct App {
     pub town: &'static Town,
     pub location: AppLocation,
     pub active_enemy: Option<Enemy>,
-    pub buffer: Vec<String>,
+    /// The message log in the main pane.
+    pub log: MessageLog,
     pub character: Character,
     pub popup: Option<Popup>,
     /// The number picker (e.g. for gold amounts), drawn on top like a popup.
@@ -58,6 +63,8 @@ pub struct App {
     pub pending_loot: Vec<InventoryItem>,
     /// Testing aid: when true, enemy attacks do no damage. Toggled by praying at the temple.
     pub god_mode: bool,
+    /// A trap that has sprung and is counting down.
+    pub active_trap: Option<ActiveTrap>,
 }
 
 impl App {
@@ -68,7 +75,7 @@ impl App {
             town,
             location: AppLocation::Town(town.start_index()),
             active_enemy: None,
-            buffer: Vec::new(),
+            log: MessageLog::default(),
             character: Character::new("Chris"),
             popup: None,
             spinner: None,
@@ -77,12 +84,13 @@ impl App {
             attack_cooldown_max: 0,
             pending_loot: Vec::new(),
             god_mode: false,
+            active_trap: None,
         }
     }
 
     pub fn run(&mut self, terminal: &mut DefaultTerminal) -> std::io::Result<()> {
         let mut last_heartbeat = Instant::now();
-        self.buffer.push("Welcome to the adventure!".to_string());
+        self.log.log("Welcome to the adventure!");
 
         while self.running {
             terminal.draw(|frame| self.render(frame))?;
@@ -131,6 +139,15 @@ impl App {
         fn on_tick(&mut self) {
         // Add heartbeat logic here
         self.attack_cooldown = self.attack_cooldown.saturating_sub(1);
+
+        // A sprung trap counts down and goes off when it reaches zero.
+        if let Some(active) = self.active_trap.as_mut() {
+            active.ticks_left = active.ticks_left.saturating_sub(1);
+            if active.ticks_left == 0 {
+                trap_goes_off(self);
+            }
+        }
+
         let mut rng = rand::rng();
 
         let event = match self.location {
@@ -142,36 +159,108 @@ impl App {
         };
         match event {
             Some(EnemyEvent::Prep { text }) => self.on_enemy_prep(text),
-            Some(EnemyEvent::Attack { text, damage, damage_type }) => {
-                self.on_enemy_attack(text, damage, damage_type)
+            Some(EnemyEvent::Attack { text, damage, damage_type, effects }) => {
+                self.on_enemy_attack(text, damage, damage_type, effects)
             },
             None => {}
         };
     }
 
     fn on_enemy_prep(&mut self, text: String) {
-        self.buffer.push(text);
+        self.log.warn(text);
     }
 
-    fn on_enemy_attack(&mut self, text: String, damage: u32, damage_type: DamageType) {
-        let dealt = self.character.damage_after_defense(damage, damage_type);
-        let blocked = damage - dealt;
+    fn on_enemy_attack(
+        &mut self,
+        text: String,
+        damage: u32,
+        damage_type: DamageType,
+        effects: &'static [Impact],
+    ) {
+        if self.damage_player(&text, Damage::new(damage, damage_type)) {
+            return; // died
+        }
+        self.apply_impacts(effects);
+    }
+
+    /// Hit the player with typed damage, reduced by armor. `source` introduces it,
+    /// e.g. "Dungeon Rat attacks with Bite for 2". Returns true if the player died.
+    pub fn damage_player(&mut self, source: &str, damage: Damage) -> bool {
+        let dealt = self.character.damage_after_defense(damage.amount, damage.damage_type);
+        let blocked = damage.amount - dealt;
+        let kind = damage.damage_type;
 
         let detail = match (self.god_mode, blocked) {
-            (true, _) => format!("{dealt} {damage_type} damage, but the gods protect you"),
-            (false, 0) => format!("{dealt} {damage_type} damage"),
-            (false, _) => format!("{dealt} {damage_type} damage, {blocked} blocked"),
+            (true, _) => format!("{dealt} {kind} damage, but the gods protect you"),
+            (false, 0) => format!("{dealt} {kind} damage"),
+            (false, _) => format!("{dealt} {kind} damage, {blocked} blocked"),
         };
-        self.buffer.push(format!("{text} ({detail})"));
+        self.log.damage(format!("{source} ({detail})"));
 
         if self.god_mode {
-            return;
+            return false;
         }
         self.character.take_damage(dealt);
-        if self.character.is_dead() {
-            self.buffer.push("Your strength gives out, and the world fades to black...".to_string());
-            end_run(self, RunEnd::Died);
+        self.check_death()
+    }
+
+    /// If the player is out of hits, end the run. Returns true if they died.
+    pub fn check_death(&mut self) -> bool {
+        if !self.character.is_dead() {
+            return false;
         }
+        self.log.damage("Your strength gives out, and the world fades to black...");
+        end_run(self, RunEnd::Died);
+        true
+    }
+
+    /// Apply a list of impacts from a trap or an attack. Stops early if the player dies.
+    pub fn apply_impacts(&mut self, impacts: &[Impact]) {
+        for impact in impacts {
+            match impact {
+                Impact::Damage { amount, damage_type } => {
+                    if self.damage_player("You are hit", Damage::new(*amount, *damage_type)) {
+                        return;
+                    }
+                }
+                Impact::DrainSkill { skill, amount } => {
+                    if let Some(run) = self.run.as_mut() {
+                        let pool = run.pools.get_mut(*skill);
+                        let lost = (*amount).min(*pool).max(0);
+                        *pool -= lost;
+                        self.log.damage(format!("You feel your {skill:?} drain away. (-{lost} {skill:?})"));
+                    }
+                }
+                Impact::Status { status, rooms } => {
+                    if let Some(run) = self.run.as_mut() {
+                        run.statuses.add(*status, *rooms);
+                        let lasts = match rooms {
+                            0 | 1 => "until you leave this room".to_string(),
+                            n => format!("{n} rooms"),
+                        };
+                        self.log.damage(format!("{} ({}, {lasts})", status.gained_text(), status.name()));
+                    }
+                }
+                Impact::StealGold { percent } => {
+                    let lost = self.character.gold * percent.min(&100) / 100;
+                    self.character.gold -= lost;
+                    if lost > 0 {
+                        self.log.damage(format!("Your coin purse feels lighter. ({lost} gold lost)"));
+                    }
+                }
+            }
+        }
+    }
+
+    /// The active statuses, for the hint bar's border, e.g. " Poisoned (3) · Confused (1) ".
+    fn status_summary(&self) -> Option<Line<'static>> {
+        let statuses = &self.run.as_ref()?.statuses;
+        if statuses.is_empty() {
+            return None;
+        }
+        let parts: Vec<String> =
+            statuses.iter().map(|a| format!("{} ({})", a.status.name(), a.rooms_left)).collect();
+        Some(Line::styled(format!(" {} ", parts.join(" · ")), Style::new().fg(Color::LightRed)))
     }
 
     pub fn render(&mut self, frame: &mut Frame) {
@@ -197,7 +286,7 @@ impl App {
             .spacing(Spacing::Overlap(1))
             .areas(right);
 
-        let content = Paragraph::new(self.buffer.join("\n"))
+        let content = Paragraph::new(self.log.lines())
             .wrap(Wrap { trim: true })
             .block(
                 Block::default()
@@ -225,6 +314,12 @@ impl App {
             .merge_borders(MergeStrategy::Exact);
         if self.location == AppLocation::Dungeon(DungeonLocation::Monster) {
             hint_block = hint_block.title(self.attack_readiness().right_aligned());
+        }
+        if let Some(countdown) = self.trap_countdown() {
+            hint_block = hint_block.title(countdown.right_aligned());
+        }
+        if let Some(statuses) = self.status_summary() {
+            hint_block = hint_block.title(statuses.left_aligned());
         }
         let hintbar = Paragraph::new(hint_text(self)).block(hint_block);
 
@@ -302,6 +397,19 @@ impl App {
         }
         let title = format!("(I)nventory {}/{} · {} gold", c.inventory.len(), c.inventory_slots(), c.gold);
         Paragraph::new(lines).block(Block::bordered().title(title).merge_borders(MergeStrategy::Exact))
+    }
+
+    /// The sprung trap's countdown for the hint bar's border: a draining bar and seconds left.
+    fn trap_countdown(&self) -> Option<Line<'static>> {
+        const WIDTH: u32 = 10;
+        let active = self.active_trap?;
+        let left = (active.ticks_left * WIDTH).div_ceil(active.trap.rate.max(1)) as usize;
+        let bar = format!("{}{}", "■".repeat(left), "□".repeat(WIDTH as usize - left));
+        let seconds = active.ticks_left as f32 / 10.0;
+        Some(Line::styled(
+            format!(" Trap: {bar} {seconds:.1}s "),
+            Style::new().fg(Color::Red),
+        ))
     }
 
     /// "Attack: ready" or a filling bar while recovering, for the hint bar's border.

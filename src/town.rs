@@ -8,6 +8,8 @@ pub enum BankService {
     WithdrawGold,
     StoreItem,
     RetrieveItem,
+    EquipGear,
+    UnequipGear,
 }
 
 /// The standard things a town menu choice can do. Anything a town builder needs

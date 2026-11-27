@@ -7,6 +7,7 @@ use crate::boss::{Boss, BossKind};
 use crate::data::TownData;
 use crate::mob::Mob;
 use crate::theme::Theme;
+use crate::trap::Trap;
 
 // ---- Balance ----
 
@@ -50,7 +51,8 @@ pub fn max_rooms(floor: u32) -> u32 {
 pub enum RoomEvent {
     Empty,
     Monster(&'static Mob),
-    Trap,
+    /// Springs on entering, or (for on_search traps) when the room is searched.
+    Trap(&'static Trap),
     /// Hidden loot: rolled on `code`'s table at `level` when the room is searched.
     /// Looks like an empty room until then.
     Treasure { code: u32, level: u32 },
@@ -100,6 +102,7 @@ impl Deck {
         }
         // The floor's level for loot: the level of its mobs.
         let floor_level = mobs[0].level;
+        let traps = town.traps_for_floor(floor);
 
         let floor_bosses: Vec<&'static Boss> = town.bosses_for_floor(floor).collect();
         let main_boss = floor_bosses
@@ -143,7 +146,7 @@ impl Deck {
             rooms.push(Room {
                 description: descriptions.draw(rng).unwrap_or(""),
                 highlight,
-                event: roll_event(&mobs, floor_level, rng),
+                event: roll_event(&mobs, &traps, floor_level, rng),
             });
         }
 
@@ -203,7 +206,12 @@ fn mobs_for_floor(town: &'static TownData, floor: u32) -> Vec<&'static Mob> {
     }
 }
 
-fn roll_event(mobs: &[&'static Mob], level: u32, rng: &mut impl Rng) -> RoomEvent {
+fn roll_event(
+    mobs: &[&'static Mob],
+    traps: &[&'static Trap],
+    level: u32,
+    rng: &mut impl Rng,
+) -> RoomEvent {
     let kind = EVENT_WEIGHTS
         .choose_weighted(rng, |(_, weight)| *weight)
         .map(|(kind, _)| *kind)
@@ -213,7 +221,10 @@ fn roll_event(mobs: &[&'static Mob], level: u32, rng: &mut impl Rng) -> RoomEven
             Some(mob) => RoomEvent::Monster(mob),
             None => RoomEvent::Empty,
         },
-        EventKind::Trap => RoomEvent::Trap,
+        EventKind::Trap => match traps.choose(rng) {
+            Some(trap) => RoomEvent::Trap(trap),
+            None => RoomEvent::Empty,
+        },
         EventKind::Treasure => RoomEvent::Treasure { code: CHEST_TREASURE_CODE, level },
         EventKind::Empty => RoomEvent::Empty,
     }
