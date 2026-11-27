@@ -1,35 +1,46 @@
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
 
-use crate::skill::Skills;
+use crate::combat::Damage;
 use crate::inventory::{Inventory, InventoryItem};
 use crate::item::{Effect, EquipLocation};
 use crate::mob::DamageType;
-use crate::combat::Damage;
+use crate::skill::Skills;
 
 pub const BASE_INVENTORY_SLOTS: u32 = 4;
+
+/// Damage of a basic attack with no weapon in the main hand.
 pub const UNARMED_DAMAGE: u32 = 1;
+
+/// Ticks (~0.1 s each) to recover after a basic attack, when the weapon doesn't set its own.
 pub const UNARMED_ATTACK_RATE: u32 = 15;
 pub const ONE_HANDED_ATTACK_RATE: u32 = 20;
 pub const TWO_HANDED_ATTACK_RATE: u32 = 30;
 
-// Equip source
+/// Where an item to equip is taken from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Source {
     Bag,
     Bank,
 }
 
-// For equip failures
+/// Why an equip attempt was refused. Nothing is moved when this is returned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EquipError {
+    /// No entry at that index.
     NoSuchItem,
+    /// The item has no equip_to location.
     NotEquippable,
+    /// A slot was requested that this item can't go in.
     WrongSlot,
 }
 
+/// What an equip or unequip moved, so the caller can write messages.
 #[derive(Debug, Default)]
 pub struct GearChange {
+    /// Items taken off (replaced or unequipped), now in the bank.
     pub removed: Vec<InventoryItem>,
+    /// Items moved from the bag to the bank because the bag got smaller.
     pub overflow: Vec<InventoryItem>,
 }
 
@@ -61,7 +72,6 @@ impl Slot {
             EquipLocation::Weapon => &[Slot::MainHand, Slot::OffHand],
             EquipLocation::Weapon2h => &[Slot::MainHand],
             EquipLocation::Bag => &[Slot::Bag],
-            
         }
     }
 
@@ -128,21 +138,22 @@ impl Equipment {
         }
     }
 
+    /// Everything currently equipped, in Slot::ALL order.
     pub fn iter(&self) -> impl Iterator<Item = &InventoryItem> {
         Slot::ALL.into_iter().filter_map(|slot| self.get(slot).as_ref())
     }
 
+    /// Every effect from every equipped item.
     pub fn effects(&self) -> impl Iterator<Item = &'static Effect> + '_ {
         self.iter().flat_map(|entry| entry.template().effects.iter())
     }
 
-    // Check for two-handed weapon blocking off hand
+    /// True when the main hand holds a two-handed weapon.
     pub fn off_hand_blocked(&self) -> bool {
         self.main_hand
             .as_ref()
             .is_some_and(|e| e.template().equip_to == Some(EquipLocation::Weapon2h))
     }
-
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -158,7 +169,10 @@ pub struct Character {
     pub gear: Equipment,
     pub inventory: Inventory,
     pub bank: Inventory,
-    pub dungeon_level: u32,
+    /// Deepest floor unlocked in each town's dungeon (town id → floor).
+    /// A dungeon that isn't listed hasn't been visited yet.
+    #[serde(default)]
+    pub dungeon_progress: HashMap<String, u32>,
 }
 
 impl Character {
@@ -175,27 +189,18 @@ impl Character {
             gear: Equipment::default(),
             inventory: Inventory::with_slots(BASE_INVENTORY_SLOTS),
             bank: Inventory::unlimited(),
-            dungeon_level: 1,
+            dungeon_progress: HashMap::new(),
         }
     }
 
-    // Move gold from character to bank, capping to source available amount
-    pub fn deposit_gold(&mut self, amount: u32) -> u32 {
-        let moved = amount.min(self.gold);
-        self.gold -= moved;
-        self.bank_gold += moved;
-        moved
-    }
+    // ---- Equipping (only offered at the bank) ----
 
-    // Move gold from bank to character, capping at source available amount
-    pub fn withdraw_gold(&mut self, amount: u32) -> u32 {
-        let moved = amount.min(self.bank_gold);
-        self.bank_gold -= moved;
-        self.gold += moved;
-        moved
-    }
-
-    // Equip item
+    /// Equip the item at `index` in the bag or bank.
+    ///
+    /// `slot` picks a specific slot (e.g. which ring finger). With `None`, the first empty
+    /// slot the item fits is used, or the first one is replaced if all are full.
+    /// Anything taken off goes to the bank. If the bag size changes, items that no longer
+    /// fit move to the bank as well.
     pub fn equip(&mut self, from: Source, index: usize, slot: Option<Slot>) -> Result<GearChange, EquipError> {
         // Look first, so nothing moves if the request is invalid.
         let entry = match from {
@@ -205,14 +210,14 @@ impl Character {
         .ok_or(EquipError::NoSuchItem)?;
         let location = entry.template().equip_to.ok_or(EquipError::NotEquippable)?;
         let target = self.choose_slot(location, slot)?;
- 
+
         // Take one copy out of the source.
         let item = match from {
             Source::Bag => self.inventory.remove(index, 1),
             Source::Bank => self.bank.remove(index, 1),
         }
         .ok_or(EquipError::NoSuchItem)?;
- 
+
         // Clear whatever the new item displaces.
         let mut change = GearChange::default();
         let clear: &[Slot] = if location == EquipLocation::Weapon2h {
@@ -227,15 +232,16 @@ impl Character {
                 change.removed.push(old);
             }
         }
- 
+
         *self.gear.get_mut(target) = Some(item);
- 
+
         self.store_in_bank(&change.removed);
         change.overflow = self.resize_bag();
         Ok(change)
     }
 
-    // Unequip an item and dump it in the bank
+    /// Take off whatever is in `slot` and put it in the bank.
+    /// Returns None if the slot was already empty.
     pub fn unequip(&mut self, slot: Slot) -> Option<GearChange> {
         let old = self.gear.get_mut(slot).take()?;
         let mut change = GearChange { removed: vec![old], overflow: Vec::new() };
@@ -244,7 +250,7 @@ impl Character {
         Some(change)
     }
 
-    // Identify slot to use
+    /// Pick the slot for an item with this equip location.
     fn choose_slot(&self, location: EquipLocation, requested: Option<Slot>) -> Result<Slot, EquipError> {
         let candidates = Slot::for_location(location);
         if let Some(slot) = requested {
@@ -256,7 +262,6 @@ impl Character {
         Ok(empty.unwrap_or(candidates[0]))
     }
 
-    // ... Store item in the bank...
     fn store_in_bank(&mut self, items: &[InventoryItem]) {
         for item in items {
             // The bank is unlimited, so this can't fail.
@@ -264,24 +269,59 @@ impl Character {
         }
     }
 
+    /// Apply the current bag size; anything that no longer fits goes to the bank.
     fn resize_bag(&mut self) -> Vec<InventoryItem> {
         let overflow = self.inventory.set_max_slots(Some(self.inventory_slots()));
         self.store_in_bank(&overflow);
         overflow
     }
 
+    pub fn deposit_gold(&mut self, amount: u32) -> u32 {
+        let moved = amount.min(self.gold);
+        self.gold -= moved;
+        self.bank_gold += moved;
+        moved
+    }
+
+    pub fn withdraw_gold(&mut self, amount: u32) -> u32 {
+        let moved = amount.min(self.bank_gold);
+        self.bank_gold -= moved;
+        self.gold += moved;
+        moved
+    }
+
+    // ---- Dungeon progress ----
+
+    /// Deepest floor the character can start from in a town's dungeon.
+    pub fn deepest_floor(&self, town_id: &str, first_floor: u32) -> u32 {
+        self.dungeon_progress.get(town_id).copied().unwrap_or(first_floor).max(first_floor)
+    }
+
+    /// Record that `floor` is now reachable in a town's dungeon.
+    pub fn unlock_floor(&mut self, town_id: &str, floor: u32) {
+        let deepest = self.dungeon_progress.entry(town_id.to_string()).or_insert(floor);
+        *deepest = (*deepest).max(floor);
+    }
+
+    // ---- Hits ----
+
     pub fn is_dead(&self) -> bool {
         self.current_hits == 0
     }
 
+    /// Reduce hits, never below 0.
     pub fn take_damage(&mut self, amount: u32) {
         self.current_hits = self.current_hits.saturating_sub(amount);
     }
 
+    /// Restore hits, never above max.
     pub fn heal(&mut self, amount: u32) {
         self.current_hits = (self.current_hits + amount).min(self.max_hits);
     }
 
+    // ---- Totals from gear ----
+
+    /// Base skills plus every Skill effect on equipped gear. Use this to fill a run's pools.
     pub fn total_skills(&self) -> Skills {
         let mut total = self.skills;
         for effect in self.gear.effects() {
@@ -292,17 +332,8 @@ impl Character {
         total
     }
 
-    pub fn attack_rate(&self) -> u32 {
-        let Some(weapon) = &self.gear.main_hand else {
-            return UNARMED_ATTACK_RATE;
-        };
-        let item = weapon.template();
-        item.attack_rate.unwrap_or(match item.equip_to {
-            Some(EquipLocation::Weapon2h) => TWO_HANDED_ATTACK_RATE,
-            _ => ONE_HANDED_ATTACK_RATE,
-        })
-    }
-    
+    /// The components of a basic attack: one per Damage effect on the main-hand weapon.
+    /// With no weapon (or a weapon with no Damage effects), a single unarmed Physical hit.
     pub fn attack_damage(&self) -> Vec<Damage> {
         let from_weapon: Vec<Damage> = self
             .gear
@@ -321,6 +352,21 @@ impl Character {
         }
     }
 
+    /// Ticks to recover after a basic attack: the weapon's own attack_rate, or the
+    /// default for its type. Lighter weapons recover faster.
+    pub fn attack_rate(&self) -> u32 {
+        let Some(weapon) = &self.gear.main_hand else {
+            return UNARMED_ATTACK_RATE;
+        };
+        let item = weapon.template();
+        item.attack_rate.unwrap_or(match item.equip_to {
+            Some(EquipLocation::Weapon2h) => TWO_HANDED_ATTACK_RATE,
+            _ => ONE_HANDED_ATTACK_RATE,
+        })
+    }
+
+    /// Damage reduction against one damage type, from all equipped gear.
+    /// A Defend with no damage type counts against every type. Never below 0.
     pub fn defense_against(&self, damage_type: DamageType) -> u32 {
         let total: i32 = self
             .gear
@@ -335,10 +381,12 @@ impl Character {
         total.max(0) as u32
     }
 
+    /// Damage after armor, e.g. for an incoming mob attack.
     pub fn damage_after_defense(&self, amount: u32, damage_type: DamageType) -> u32 {
         amount.saturating_sub(self.defense_against(damage_type))
     }
 
+    /// Bag capacity: the base slots plus any Capacity effect on the equipped bag.
     pub fn inventory_slots(&self) -> u32 {
         let from_bag: u32 = self
             .gear
@@ -352,5 +400,4 @@ impl Character {
             .sum();
         BASE_INVENTORY_SLOTS + from_bag
     }
-
 }

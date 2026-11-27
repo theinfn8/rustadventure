@@ -1,6 +1,7 @@
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind};
 
-use crate::app::{App, AppLocation, TownLocation, DungeonLocation};
+use crate::app::{App, AppLocation, DungeonLocation};
+use crate::town::{BankService, Town, TownAction};
 use crate::combat::{Affinity, Hit};
 use crate::deck::{Deck, RoomEvent};
 use crate::dungeon_run::{DungeonRun, RunEnd};
@@ -13,12 +14,18 @@ use crate::popup::{Popup, PopupKind, Spinner};
 #[derive(Debug, Clone, Copy)]
 pub enum Action {
     GoTo(AppLocation),
+    /// Back to the current town's starting location.
+    GoToTownStart,
+    /// Go to another town, by id.
+    Travel(&'static str),
     /// Flavor text only (placeholder for shops, rumours, etc.).
     Message(&'static str),
     Quit,
     Attack,
     Flee,
     Search,
+    /// Toggle god mode (testing aid).
+    Pray,
     /// Open one of the bank's popups.
     OpenBank(PopupKind),
     DisarmTrap,
@@ -40,6 +47,7 @@ pub enum Action {
     SpinnerClose,
 }
 
+#[derive(Debug, Clone)]
 pub struct Choice {
     pub key: KeyCode,
     pub label: &'static str,
@@ -54,66 +62,15 @@ const fn choice_key(key: KeyCode, label: &'static str, action: Action) -> Choice
     Choice { key, label, action }
 }
 
-const fn go_town(loc: TownLocation) -> Action {
-    Action::GoTo(AppLocation::Town(loc))
-}
-
 const GLOBAL: &[Choice] = &[choice('i', "", Action::OpenInventory)];
-const BACK_TO_SQUARE: Action = go_town(TownLocation::TownSquare);
+
+/// Keys that work everywhere, so town data may not use them.
+pub const GLOBAL_KEYS: &[char] = &['i'];
 const ENTER_DUNGEON: Action = Action::GoTo(AppLocation::Dungeon(DungeonLocation::Entrance));
 
-const TOWN_SQUARE: &[Choice] = &[
-    choice('g', "(G)uild", go_town(TownLocation::Guild)),
-    choice('b', "(B)ank", go_town(TownLocation::Bank)),
-    choice('s', "(S)mith", go_town(TownLocation::Blacksmith)),
-    choice('a', "(A)rcanist", go_town(TownLocation::Arcanist)),
-    choice('t', "(T)rainer", go_town(TownLocation::Trainer)),
-    choice('p', "Tem(p)le", go_town(TownLocation::Temple)),
-    choice('d', "(D)ungeon", ENTER_DUNGEON),
-    choice('q', "(Q)uit", Action::Quit),
-];
-
-const BANK: &[Choice] = &[
-    choice('d', "(D)eposit Gold", Action::OpenBank(PopupKind::DepositGold)),
-    choice('w', "(W)ithdraw Gold", Action::OpenBank(PopupKind::WithdrawGold)),
-    choice('s', "(S)tore Item", Action::OpenBank(PopupKind::StoreItem)),
-    choice('r', "(R)etrieve Item", Action::OpenBank(PopupKind::RetrieveItem)),
-    choice('e', "(E)xit", BACK_TO_SQUARE),
-];
-
-const TEMPLE: &[Choice] = &[
-    choice('p', "(P)ray", Action::Message("You kneel and offer a quiet prayer.")),
-    choice('e', "(E)xit", BACK_TO_SQUARE),
-];
-
-const GUILD: &[Choice] = &[
-    choice('r', "(R)umours", Action::Message("You listen in to the local rumours.")),
-    choice('m', "(M)essageboard", Action::Message("You read the messages on the messageboard.")),
-    choice('s', "(S)leep", Action::Message("You head to your room for the night.")),
-    choice('e', "(E)xit", BACK_TO_SQUARE),
-];
-
-const BLACKSMITH: &[Choice] = &[
-    choice('b', "(B)uy", Action::Message("You buy some equipment from the blacksmith.")),
-    choice('s', "(S)ell", Action::Message("You sell some equipment to the blacksmith.")),
-    choice('e', "(E)xit", BACK_TO_SQUARE),
-];
-
-const ARCANIST: &[Choice] = &[
-    choice('s', "(S)crolls", Action::Message("You buy some scrolls from the arcanist.")),
-    choice('p', "(P)otions", Action::Message("You buy some potions from the arcanist.")),
-    choice('m', "(M)agic Spells", Action::Message("You learn some magic spells from the arcanist.")),
-    choice('e', "(E)xit", BACK_TO_SQUARE),
-];
-
-const TRAINER: &[Choice] = &[
-    choice('t', "(T)rain", Action::Message("You train with the trainer.")),
-    choice('e', "(E)xit", BACK_TO_SQUARE),
-];
-
 const DUNGEON_ENTRANCE: &[Choice] = &[
-    choice('e', "(E)nter Floor 1", Action::EnterFloor),
-    choice('l', "(L)eave", BACK_TO_SQUARE),
+    choice('e', "(E)nter", Action::EnterFloor),
+    choice('l', "(L)eave", Action::GoToTownStart),
     choice('q', "(Q)uit", Action::Quit),
 ];
 
@@ -177,15 +134,7 @@ pub fn choices(app: &App) -> &'static [Choice] {
     }
 
     match app.location {
-        AppLocation::Town(town) => match town {
-            TownLocation::TownSquare => TOWN_SQUARE,
-            TownLocation::Bank => BANK,
-            TownLocation::Temple => TEMPLE,
-            TownLocation::Guild => GUILD,
-            TownLocation::Blacksmith => BLACKSMITH,
-            TownLocation::Arcanist => ARCANIST,
-            TownLocation::Trainer => TRAINER,
-        },
+        AppLocation::Town(index) => crate::data::town_menu(&app.town.id, index),
         AppLocation::Dungeon(dungeon) => match dungeon {
             DungeonLocation::Monster => DUNGEON_MONSTER,
             DungeonLocation::Trap => DUNGEON_TRAP,
@@ -236,9 +185,12 @@ pub fn handle_key(app: &mut App, key: KeyEvent) {
 fn apply(app: &mut App, action: Action) {
     match action {
         Action::GoTo(to) => go_to(app, to),
+        Action::GoToTownStart => go_to(app, app.town_start()),
+        Action::Travel(town_id) => travel(app, town_id),
         Action::Message(text) => app.buffer.push(text.to_string()),
         Action::Quit => app.running = false,
-        Action::EnterFloor => start_floor(app, 1),
+        // TODO: let the player pick any unlocked floor (the floor warp).
+        Action::EnterFloor => start_floor(app, app.town.dungeon.first_floor),
         Action::NextRoom => {
             if let Some(run) = app.run.as_mut() {
                 run.deck.clear_room();
@@ -267,6 +219,15 @@ fn apply(app: &mut App, action: Action) {
             end_run(app, RunEnd::Fled);
         }
         Action::Search => search_room(app),
+        Action::Pray => {
+            app.god_mode = !app.god_mode;
+            let text = if app.god_mode {
+                "The gods smile down upon you."
+            } else {
+                "The gods giveth, and the gods taketh away..."
+            };
+            app.buffer.push(text.to_string());
+        }
         Action::OpenBank(kind) => open_bank_popup(app, kind),
         Action::SpinnerStep(delta) => {
             if let Some(spinner) = app.spinner.as_mut() {
@@ -333,14 +294,22 @@ fn apply(app: &mut App, action: Action) {
 
 fn go_to(app: &mut App, to: AppLocation) {
     let from = app.location;
-    let text = if to == AppLocation::Town(TownLocation::TownSquare) {
-        format!("You leave the {} and head back to the town square.", from.name())
+    let start = app.town_start();
+    let text = if to == start && from != start {
+        format!(
+            "You leave the {} and head back to the {}.",
+            app.location_name(from),
+            app.location_name(to)
+        )
     } else {
-        format!("You enter the {}.", to.name())
+        format!("You enter the {}.", app.location_name(to))
     };
     app.buffer.push(text);
-    if let Some(desc) = to.description() {
+    if let Some(desc) = app.location_description(to) {
         app.buffer.push(desc.to_string());
+    }
+    if to == AppLocation::Dungeon(DungeonLocation::Entrance) {
+        warn_if_underleveled(app);
     }
     app.location = to;
     app.active_enemy = None;
@@ -351,6 +320,33 @@ fn go_to(app: &mut App, to: AppLocation) {
     }
 }
  
+/// The entrance warns characters below the dungeon's recommended level. It never blocks.
+fn warn_if_underleveled(app: &mut App) {
+    let dungeon = &app.town.dungeon;
+    if app.character.level >= dungeon.recommended_level {
+        return;
+    }
+    let text = match &dungeon.warning {
+        Some(text) => text.clone(),
+        None => format!(
+            "A cold dread settles over you. This place is dangerous for adventurers below level {}.",
+            dungeon.recommended_level
+        ),
+    };
+    app.buffer.push(text);
+}
+
+/// Go to another town and arrive at its starting location.
+fn travel(app: &mut App, town_id: &str) {
+    let Some(town) = crate::data::town(town_id) else { return };
+    app.town = town;
+    app.location = town.start_index_location();
+    app.buffer.push(format!("You travel to {}.", town.name));
+    if let Some(desc) = app.location_description(app.location) {
+        app.buffer.push(desc.to_string());
+    }
+}
+
 fn end_event(app: &mut App) {
     app.location = AppLocation::Dungeon(DungeonLocation::Exploring);
     app.active_enemy = None;
@@ -418,9 +414,10 @@ fn search_room(app: &mut App) {
     };
     room.event = RoomEvent::Empty;
 
-    let loot = match crate::data::treasure_table(code) {
-        Some(table) => table.roll(level, &mut rand::rng()),
-        None => Vec::new(),
+    let town = crate::data::town_data(&app.town.id);
+    let loot = match (crate::data::treasure_table(code), town) {
+        (Some(table), Some(town)) => table.roll(town, level, &mut rand::rng()),
+        _ => Vec::new(),
     };
     if loot.is_empty() {
         app.buffer.push("You search the room but find nothing of use.".to_string());
@@ -460,6 +457,47 @@ fn affinity_message(name: &str, hit: &Hit) -> Option<String> {
         Affinity::Immune => Some(format!("The {name} is unaffected by the {kind} damage!")),
         Affinity::Resistant => Some(format!("The {name} resists the {kind} damage.")),
         Affinity::Weak => Some(format!("The {kind} damage strikes a weak spot!")),
+    }
+}
+
+// ---- Town menus from data ----
+
+/// Turn a town's JSON choices into menus, one per location (same order as
+/// `town.locations`). Called once at load; references point into the loaded data.
+pub fn build_town_menu(town: &'static Town) -> Vec<Vec<Choice>> {
+    town.locations
+        .iter()
+        .map(|spot| {
+            spot.choices
+                .iter()
+                .map(|c| Choice {
+                    key: KeyCode::Char(c.key.to_ascii_lowercase()),
+                    label: &c.label,
+                    action: town_action(town, &c.action),
+                })
+                .collect()
+        })
+        .collect()
+}
+
+/// What a town action does in the game.
+fn town_action(town: &Town, action: &'static TownAction) -> Action {
+    match action {
+        TownAction::GoTo { location } => {
+            let index = town.index_of(location).expect("checked by validate_town");
+            Action::GoTo(AppLocation::Town(index))
+        }
+        TownAction::Message { text } => Action::Message(text),
+        TownAction::EnterDungeon => ENTER_DUNGEON,
+        TownAction::Bank { service } => Action::OpenBank(match service {
+            BankService::DepositGold => PopupKind::DepositGold,
+            BankService::WithdrawGold => PopupKind::WithdrawGold,
+            BankService::StoreItem => PopupKind::StoreItem,
+            BankService::RetrieveItem => PopupKind::RetrieveItem,
+        }),
+        TownAction::Pray => Action::Pray,
+        TownAction::Travel { town } => Action::Travel(town),
+        TownAction::Quit => Action::Quit,
     }
 }
 
@@ -646,31 +684,28 @@ fn leave_pending_item(app: &mut App) {
 
 // ---- Dungeon floors ----
 
-const BACK_TO_TOWN: AppLocation = AppLocation::Town(TownLocation::TownSquare);
-
-/// Where the player wakes up after dying.
-const WAKE_LOCATION: AppLocation = AppLocation::Town(TownLocation::Temple);
 
 /// Finish the current run. Leaving or escaping returns to the town square. Death loses
 /// all the gold being carried (banked gold is safe), and the player wakes up in the temple.
-fn end_run(app: &mut App, how: RunEnd) {
+pub fn end_run(app: &mut App, how: RunEnd) {
     app.run = None;
     app.active_enemy = None;
+    // Close anything left open, e.g. the inventory popup mid-fight.
+    app.popup = None;
+    app.spinner = None;
+    app.pending_loot.clear();
 
     match how {
-        RunEnd::Left | RunEnd::Fled => go_to(app, BACK_TO_TOWN),
+        RunEnd::Left | RunEnd::Fled => go_to(app, app.town_start()),
         RunEnd::Died => {
             let lost = app.character.gold;
             app.character.gold = 0;
             // TODO: decide whether waking restores all hits, or only some until the player rests.
             app.character.current_hits = app.character.max_hits;
 
-            app.location = WAKE_LOCATION;
-            app.buffer.push(
-                "You wake on a cot in the temple, every muscle aching. The Guild Wardens found you \
-                 in the dungeon and brought you here to recover."
-                    .to_string(),
-            );
+            // Wake up wherever the town says (the temple in Greyhaven).
+            app.location = AppLocation::Town(app.town.wake_index());
+            app.buffer.push(app.town.wake_text.clone());
             if lost > 0 {
                 app.buffer.push(format!("Your coin purse is gone. {lost} gold lost."));
             }
@@ -681,9 +716,11 @@ fn end_run(app: &mut App, how: RunEnd) {
 /// Generate a new deck for `floor` and show its first room.
 /// Starts a new run if there isn't one; otherwise the run continues onto the new floor.
 fn start_floor(app: &mut App, floor: u32) {
-    match Deck::generate(floor, &mut rand::rng()) {
+    let Some(town) = crate::data::town_data(&app.town.id) else { return };
+    match Deck::generate(town, floor, &mut rand::rng()) {
         Ok(deck) => {
-            app.buffer.push(format!("Floor {floor}: {}", deck.theme.name));
+            let shown = app.town.dungeon.display_floor(floor);
+            app.buffer.push(format!("Floor {shown}: {}", deck.theme.name));
             match app.run.as_mut() {
                 Some(run) => run.next_floor(deck),
                 None => app.run = Some(DungeonRun::new(deck, app.character.total_skills())),
@@ -708,7 +745,7 @@ fn enter_room(app: &mut App) {
         // Floor cleared: the stairs appear, and the next floor becomes available.
         let floor = deck.floor;
         app.buffer.push(deck.stairs_description().to_string());
-        app.character.dungeon_level = app.character.dungeon_level.max(floor + 1);
+        app.character.unlock_floor(&app.town.id, floor + 1);
         app.location = AppLocation::Dungeon(DungeonLocation::Stairs);
         return;
     };

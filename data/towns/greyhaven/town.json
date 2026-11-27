@@ -1,0 +1,92 @@
+{
+  "id": "greyhaven",
+  "name": "Greyhaven",
+  "start": "square",
+  "wake": "temple",
+  "wake_text": "You wake on a cot in the temple, every muscle aching. The Guild Wardens found you in the dungeon and brought you here to recover.",
+  "dungeon": {
+    "name": "Grey Ruins",
+    "entrance": "A crumbling archway of grey stone frames a stair leading down into the dark.",
+    "first_floor": 1,
+    "recommended_level": 1
+  },
+  "locations": [
+    {
+      "id": "square",
+      "name": "town square",
+      "description": "Merchants shout over one another as adventurers come and go around the old fountain.",
+      "choices": [
+        { "key": "g", "label": "(G)uild", "action": {"type": "go_to", "location": "guild"} },
+        { "key": "b", "label": "(B)ank", "action": {"type": "go_to", "location": "bank"} },
+        { "key": "s", "label": "(S)mith", "action": {"type": "go_to", "location": "blacksmith"} },
+        { "key": "a", "label": "(A)rcanist", "action": {"type": "go_to", "location": "arcanist"} },
+        { "key": "t", "label": "(T)rainer", "action": {"type": "go_to", "location": "trainer"} },
+        { "key": "p", "label": "Tem(p)le", "action": {"type": "go_to", "location": "temple"} },
+        { "key": "d", "label": "(D)ungeon", "action": {"type": "enter_dungeon"} },
+        { "key": "q", "label": "(Q)uit", "action": {"type": "quit"} }
+      ]
+    },
+    {
+      "id": "guild",
+      "name": "guild",
+      "description": "Smoke hangs under the rafters. Every table holds someone you'd rather not owe money to.",
+      "choices": [
+        { "key": "r", "label": "(R)umours", "action": {"type": "message", "text": "You listen in to the local rumours."} },
+        { "key": "m", "label": "(M)essageboard", "action": {"type": "message", "text": "You read the messages on the messageboard."} },
+        { "key": "s", "label": "(S)leep", "action": {"type": "message", "text": "You head to your room for the night."} },
+        { "key": "e", "label": "(E)xit", "action": {"type": "go_to", "location": "square"} }
+      ]
+    },
+    {
+      "id": "bank",
+      "name": "bank",
+      "description": "Iron-bound strongboxes line the walls behind a heavy oak counter. A clerk peers at you over a pair of spectacles.",
+      "choices": [
+        { "key": "d", "label": "(D)eposit Gold", "action": {"type": "bank", "service": "deposit_gold"} },
+        { "key": "w", "label": "(W)ithdraw Gold", "action": {"type": "bank", "service": "withdraw_gold"} },
+        { "key": "s", "label": "(S)tore Item", "action": {"type": "bank", "service": "store_item"} },
+        { "key": "r", "label": "(R)etrieve Item", "action": {"type": "bank", "service": "retrieve_item"} },
+        { "key": "e", "label": "(E)xit", "action": {"type": "go_to", "location": "square"} }
+      ]
+    },
+    {
+      "id": "blacksmith",
+      "name": "blacksmith",
+      "description": "Heat rolls out of the forge. The smith doesn't look up from the anvil.",
+      "choices": [
+        { "key": "b", "label": "(B)uy", "action": {"type": "message", "text": "You buy some equipment from the blacksmith."} },
+        { "key": "s", "label": "(S)ell", "action": {"type": "message", "text": "You sell some equipment to the blacksmith."} },
+        { "key": "e", "label": "(E)xit", "action": {"type": "go_to", "location": "square"} }
+      ]
+    },
+    {
+      "id": "arcanist",
+      "name": "arcanist",
+      "description": "Shelves of glowing vials line the walls, and the air tastes faintly of copper.",
+      "choices": [
+        { "key": "s", "label": "(S)crolls", "action": {"type": "message", "text": "You buy some scrolls from the arcanist."} },
+        { "key": "p", "label": "(P)otions", "action": {"type": "message", "text": "You buy some potions from the arcanist."} },
+        { "key": "m", "label": "(M)agic Spells", "action": {"type": "message", "text": "You learn some magic spells from the arcanist."} },
+        { "key": "e", "label": "(E)xit", "action": {"type": "go_to", "location": "square"} }
+      ]
+    },
+    {
+      "id": "trainer",
+      "name": "trainer",
+      "description": "The practice yard is packed dirt, battered dummies, and one very patient instructor.",
+      "choices": [
+        { "key": "t", "label": "(T)rain", "action": {"type": "message", "text": "You train with the trainer."} },
+        { "key": "e", "label": "(E)xit", "action": {"type": "go_to", "location": "square"} }
+      ]
+    },
+    {
+      "id": "temple",
+      "name": "temple",
+      "description": "Incense smoke drifts between pale stone columns. Rows of cots line the far wall, a few of them occupied.",
+      "choices": [
+        { "key": "p", "label": "(P)ray", "action": {"type": "pray"} },
+        { "key": "e", "label": "(E)xit", "action": {"type": "go_to", "location": "square"} }
+      ]
+    }
+  ]
+}

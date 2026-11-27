@@ -4,7 +4,7 @@ use rand::seq::{IndexedRandom, SliceRandom};
 use rand::Rng;
 
 use crate::boss::{Boss, BossKind};
-use crate::data;
+use crate::data::TownData;
 use crate::mob::Mob;
 use crate::theme::Theme;
 
@@ -89,18 +89,19 @@ pub struct Deck {
 }
 
 impl Deck {
-    /// Build a fresh, random deck for `floor`.
-    pub fn generate(floor: u32, rng: &mut impl Rng) -> Result<Self, String> {
-        let theme = data::theme_for_floor(floor)
+    /// Build a fresh, random deck for `floor` of `town`'s dungeon.
+    pub fn generate(town: &'static TownData, floor: u32, rng: &mut impl Rng) -> Result<Self, String> {
+        let theme = town
+            .theme_for_floor(floor)
             .ok_or_else(|| format!("no theme covers floor {floor}"))?;
-        let mobs = mobs_for_floor(floor);
+        let mobs = mobs_for_floor(town, floor);
         if mobs.is_empty() {
             return Err(format!("no mobs available for floor {floor}"));
         }
         // The floor's level for loot: the level of its mobs.
         let floor_level = mobs[0].level;
 
-        let floor_bosses: Vec<&'static Boss> = data::bosses_for_floor(floor).collect();
+        let floor_bosses: Vec<&'static Boss> = town.bosses_for_floor(floor).collect();
         let main_boss = floor_bosses
             .iter()
             .copied()
@@ -194,11 +195,10 @@ impl Deck {
 
 /// Mobs for a floor: those whose level matches the floor. Deeper than the strongest
 /// mobs, the strongest available level is used.
-fn mobs_for_floor(floor: u32) -> Vec<&'static Mob> {
-    let all = &data::get().mobs;
-    let level = all.values().map(|m| m.level).filter(|&l| l <= floor).max();
+fn mobs_for_floor(town: &'static TownData, floor: u32) -> Vec<&'static Mob> {
+    let level = town.mobs().map(|m| m.level).filter(|&l| l <= floor).max();
     match level {
-        Some(level) => all.values().filter(|m| m.level == level).collect(),
+        Some(level) => town.mobs().filter(|m| m.level == level).collect(),
         None => Vec::new(),
     }
 }
@@ -250,10 +250,15 @@ impl Pool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::data;
     use std::collections::HashSet;
 
     fn setup() {
         let _ = data::init(); // already-initialized is fine across tests
+    }
+
+    fn town() -> &'static TownData {
+        data::town_data(data::START_TOWN).unwrap()
     }
 
     #[test]
@@ -262,7 +267,7 @@ mod tests {
         let mut rng = rand::rng();
         for floor in 1..=4 {
             for _ in 0..200 {
-                let deck = Deck::generate(floor, &mut rng).unwrap();
+                let deck = Deck::generate(town(), floor, &mut rng).unwrap();
                 let n = deck.remaining() as u32;
                 assert!((min_rooms(floor) + EXTRA_ROOMS.start()..=max_rooms(floor)).contains(&n));
             }
@@ -274,7 +279,7 @@ mod tests {
         setup();
         let mut rng = rand::rng();
         for _ in 0..100 {
-            let mut deck = Deck::generate(5, &mut rng).unwrap();
+            let mut deck = Deck::generate(town(), 5, &mut rng).unwrap();
             let mut last_two = Vec::new();
             while let Some(room) = deck.clear_room() {
                 last_two.push(room.event);
@@ -291,7 +296,7 @@ mod tests {
     fn no_boss_on_normal_floors() {
         setup();
         let mut rng = rand::rng();
-        let mut deck = Deck::generate(3, &mut rng).unwrap();
+        let mut deck = Deck::generate(town(), 3, &mut rng).unwrap();
         while let Some(room) = deck.clear_room() {
             assert!(!matches!(room.event, RoomEvent::Boss(_) | RoomEvent::BossDoor(_)));
         }
@@ -303,7 +308,7 @@ mod tests {
         let mut rng = rand::rng();
         for floor in 1..=5 {
             for _ in 0..100 {
-                let mut deck = Deck::generate(floor, &mut rng).unwrap();
+                let mut deck = Deck::generate(town(), floor, &mut rng).unwrap();
                 let mut seen = HashSet::new();
                 while let Some(room) = deck.clear_room() {
                     if matches!(room.event, RoomEvent::Boss(_) | RoomEvent::BossDoor(_)) {
@@ -320,7 +325,7 @@ mod tests {
         setup();
         let mut rng = rand::rng();
         for floor in [1, 3, 7] {
-            let mut deck = Deck::generate(floor, &mut rng).unwrap();
+            let mut deck = Deck::generate(town(), floor, &mut rng).unwrap();
             while let Some(room) = deck.clear_room() {
                 if let RoomEvent::Monster(mob) = room.event {
                     assert_eq!(mob.level, floor.min(5));

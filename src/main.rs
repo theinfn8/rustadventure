@@ -14,6 +14,7 @@ mod deck;
 mod combat;
 mod dungeon_run;
 mod treasure;
+mod town;
 
 use crate::app::App;
 

@@ -4,7 +4,7 @@ use rand::seq::IndexedRandom;
 use rand::Rng;
 use serde::{Deserialize, Serialize};
 
-use crate::data;
+use crate::data::{self, TownData};
 use crate::item::{Item, ItemCategory, Rarity};
 
 fn always() -> u32 {
@@ -68,8 +68,8 @@ pub enum Loot {
 }
 
 impl TreasureTable {
-    /// Roll every reward for a source of the given level.
-    pub fn roll(&'static self, level: u32, rng: &mut impl Rng) -> Vec<Loot> {
+    /// Roll every reward for a source of the given level, in `town`'s dungeon.
+    pub fn roll(&'static self, town: &'static TownData, level: u32, rng: &mut impl Rng) -> Vec<Loot> {
         let mut loot = Vec::new();
         for reward in &self.rewards {
             match reward {
@@ -85,7 +85,7 @@ impl TreasureTable {
                 Reward::Item { level_offset_min, level_offset_max, categories, chance } => {
                     if passes(*chance, rng) {
                         let levels = level_range(level, *level_offset_min, *level_offset_max);
-                        if let Some(item) = self.pick_item(levels, categories, rng) {
+                        if let Some(item) = self.pick_item(town, levels, categories, rng) {
                             loot.push(Loot::Item(item));
                         }
                     }
@@ -106,11 +106,12 @@ impl TreasureTable {
     /// then an item from that tier with equal chance.
     fn pick_item(
         &self,
+        town: &'static TownData,
         levels: (u32, u32),
         categories: &[ItemCategory],
         rng: &mut impl Rng,
     ) -> Option<&'static Item> {
-        let eligible = eligible_items(levels, categories);
+        let eligible = eligible_items(town, levels, categories);
 
         let tiers: Vec<(Rarity, u32)> = self
             .rarity_odds
@@ -126,12 +127,14 @@ impl TreasureTable {
     }
 }
 
-/// Every droppable item within the level range and categories.
-pub fn eligible_items(levels: (u32, u32), categories: &[ItemCategory]) -> Vec<&'static Item> {
+/// Every droppable item in `town`'s drop pool within the level range and categories.
+pub fn eligible_items(
+    town: &'static TownData,
+    levels: (u32, u32),
+    categories: &[ItemCategory],
+) -> Vec<&'static Item> {
     let (min, max) = levels;
-    data::get()
-        .items
-        .values()
+    town.drop_pool()
         .filter(|i| i.can_drop())
         .filter(|i| (min..=max).contains(&i.level))
         .filter(|i| categories.is_empty() || categories.contains(&i.category()))

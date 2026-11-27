@@ -10,55 +10,20 @@ use crate::character::Character;
 use crate::dungeon_run::DungeonRun;
 use crate::inventory::InventoryItem;
 use crate::enemy::{Enemy, EnemyEvent};
-use crate::menus::{handle_key, hint_text};
+use crate::dungeon_run::RunEnd;
+use crate::menus::{end_run, handle_key, hint_text};
 use crate::mob::DamageType;
 use crate::popup::{Popup, Spinner};
+use crate::data;
+use crate::town::Town;
 
 const HEART_RATE: Duration = Duration::from_millis(100);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AppLocation {
-    Town(TownLocation),
+    /// A location in the current town, by its position in town.json.
+    Town(usize),
     Dungeon(DungeonLocation),
-}
-
-impl AppLocation {
-    /// Name used in messages, e.g. "You enter the guild."
-    pub fn name(&self) -> &'static str {
-        match self {
-            AppLocation::Town(TownLocation::TownSquare) => "town square",
-            AppLocation::Town(TownLocation::Guild) => "guild",
-            AppLocation::Town(TownLocation::Blacksmith) => "blacksmith",
-            AppLocation::Town(TownLocation::Arcanist) => "arcanist",
-            AppLocation::Town(TownLocation::Trainer) => "trainer",
-            AppLocation::Town(TownLocation::Bank) => "bank",
-            AppLocation::Town(TownLocation::Temple) => "temple",
-            AppLocation::Dungeon(_) => "dungeon",
-        }
-    }
-
-    pub fn description(&self) -> Option<&'static str> {
-        match self {
-            AppLocation::Town(TownLocation::Temple) => Some(
-                "Incense smoke drifts between pale stone columns. Rows of cots line the far wall, a few of them occupied.",
-            ),
-            AppLocation::Dungeon(DungeonLocation::Entrance) => Some(
-                "A crumbling archway of grey stone frames a stair leading down into the dark.",
-            ),
-            _ => None,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TownLocation {
-    TownSquare,
-    Guild,
-    Blacksmith,
-    Arcanist,
-    Trainer,
-    Bank,
-    Temple,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -74,6 +39,8 @@ pub enum DungeonLocation {
 
 pub struct App {
     pub running: bool,
+    /// The town the player is in.
+    pub town: &'static Town,
     pub location: AppLocation,
     pub active_enemy: Option<Enemy>,
     pub buffer: Vec<String>,
@@ -89,13 +56,17 @@ pub struct App {
     pub attack_cooldown_max: u32,
     /// Items found with a full bag, waiting for the player to swap or leave them.
     pub pending_loot: Vec<InventoryItem>,
+    /// Testing aid: when true, enemy attacks do no damage. Toggled by praying at the temple.
+    pub god_mode: bool,
 }
 
 impl App {
     pub fn new() -> Self {
+        let town = data::town(data::START_TOWN).expect("start town is checked at load");
         Self {
             running: true,
-            location: AppLocation::Town(TownLocation::TownSquare),
+            town,
+            location: AppLocation::Town(town.start_index()),
             active_enemy: None,
             buffer: Vec::new(),
             character: Character::new("Chris"),
@@ -105,6 +76,7 @@ impl App {
             attack_cooldown: 0,
             attack_cooldown_max: 0,
             pending_loot: Vec::new(),
+            god_mode: false,
         }
     }
 
@@ -134,7 +106,29 @@ impl App {
 
     
 
-    fn on_tick(&mut self) {
+    /// Name used in messages, e.g. "You enter the guild."
+    pub fn location_name(&self, location: AppLocation) -> &'static str {
+        match location {
+            AppLocation::Town(i) => self.town.locations.get(i).map_or("town", |spot| spot.name.as_str()),
+            AppLocation::Dungeon(_) => &self.town.dungeon.name,
+        }
+    }
+
+    /// Text shown when arriving at a location.
+    pub fn location_description(&self, location: AppLocation) -> Option<&'static str> {
+        match location {
+            AppLocation::Town(i) => self.town.locations.get(i).and_then(|spot| spot.description.as_deref()),
+            AppLocation::Dungeon(DungeonLocation::Entrance) => Some(&self.town.dungeon.entrance),
+            AppLocation::Dungeon(_) => None,
+        }
+    }
+
+    /// The town's starting location, where "back to town" leads.
+    pub fn town_start(&self) -> AppLocation {
+        AppLocation::Town(self.town.start_index())
+    }
+
+        fn on_tick(&mut self) {
         // Add heartbeat logic here
         self.attack_cooldown = self.attack_cooldown.saturating_sub(1);
         let mut rng = rand::rng();
@@ -160,8 +154,24 @@ impl App {
     }
 
     fn on_enemy_attack(&mut self, text: String, damage: u32, damage_type: DamageType) {
-        // TODO: apply damage to the player once player stats exist.
-        self.buffer.push(format!("{text} ({damage} {damage_type} damage)"));
+        let dealt = self.character.damage_after_defense(damage, damage_type);
+        let blocked = damage - dealt;
+
+        let detail = match (self.god_mode, blocked) {
+            (true, _) => format!("{dealt} {damage_type} damage, but the gods protect you"),
+            (false, 0) => format!("{dealt} {damage_type} damage"),
+            (false, _) => format!("{dealt} {damage_type} damage, {blocked} blocked"),
+        };
+        self.buffer.push(format!("{text} ({detail})"));
+
+        if self.god_mode {
+            return;
+        }
+        self.character.take_damage(dealt);
+        if self.character.is_dead() {
+            self.buffer.push("Your strength gives out, and the world fades to black...".to_string());
+            end_run(self, RunEnd::Died);
+        }
     }
 
     pub fn render(&mut self, frame: &mut Frame) {
@@ -271,7 +281,8 @@ impl App {
             skill_line("Arcana", base.arcana, current.arcana, max.arcana),
             skill_line("Thievery", base.thievery, current.thievery, max.thievery),
         ];
-        Paragraph::new(lines).block(Self::panel("Stats"))
+        let title = if self.god_mode { "Stats (blessed)" } else { "Stats" };
+        Paragraph::new(lines).block(Self::panel(title))
     }
 
     /// Four hotkey slots, numbered from `first_key`. Placeholder until abilities exist.
