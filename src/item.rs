@@ -109,6 +109,26 @@ impl Item {
         }
     }
 
+    /// What the item does, in a few words: "1 Physical dmg, +1 Combat".
+    pub fn summary(&self) -> String {
+        let parts: Vec<String> = self
+            .effects
+            .iter()
+            .map(|effect| match effect {
+                Effect::Damage { amount, damage_type } => format!("{amount} {damage_type} dmg"),
+                Effect::Heal { amount } => format!("heals {amount}"),
+                Effect::Defend { amount, damage_type: Some(t) } => format!("{amount:+} {t} armor"),
+                Effect::Defend { amount, damage_type: None } => format!("{amount:+} armor"),
+                Effect::Skill { amount, skill } => format!("{amount:+} {skill:?}"),
+                Effect::Capacity { slots } => format!("+{slots} slots"),
+                Effect::Cure { status: Some(s) } => format!("cures {}", s.name().to_lowercase()),
+                Effect::Cure { status: None } => "cures all".to_string(),
+                Effect::Custom { .. } => "special".to_string(),
+            })
+            .collect();
+        parts.join(", ")
+    }
+
     /// Whether loot tables may pick this item.
     pub fn can_drop(&self) -> bool {
         self.rarity != Rarity::Never

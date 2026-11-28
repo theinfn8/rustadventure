@@ -40,6 +40,8 @@ pub enum Action {
     EnterBossRoom,
     LeaveDungeon,
     OpenInventory,
+    /// Show or hide the gear overview.
+    ToggleGearView,
     PopupUp,
     PopupDown,
     PopupSelect,
@@ -66,10 +68,13 @@ const fn choice_key(key: KeyCode, label: &'static str, action: Action) -> Choice
     Choice { key, label, action }
 }
 
-const GLOBAL: &[Choice] = &[choice('i', "", Action::OpenInventory)];
+const GLOBAL: &[Choice] = &[
+    choice('i', "", Action::OpenInventory),
+    choice('v', "", Action::ToggleGearView),
+];
 
 /// Keys that work everywhere, so town data may not use them.
-pub const GLOBAL_KEYS: &[char] = &['i'];
+pub const GLOBAL_KEYS: &[char] = &['i', 'v'];
 const ENTER_DUNGEON: Action = Action::GoTo(AppLocation::Dungeon(DungeonLocation::Entrance));
 
 const DUNGEON_ENTRANCE: &[Choice] = &[
@@ -83,25 +88,21 @@ const DUNGEON_EXPLORE: &[Choice] = &[
     choice('s', "(S)earch", Action::Search),
     choice('x', "E(x)plore", Action::NextRoom),
     choice('l', "(L)eave Dungeon", Action::LeaveDungeon),
-    choice('q', "(Q)uit", Action::Quit),
 ];
 
 const DUNGEON_BOSS_DOOR: &[Choice] = &[
     choice('e', "(E)nter", Action::EnterBossRoom),
     choice('r', "(R)etreat", Action::LeaveDungeon),
-    choice('q', "(Q)uit", Action::Quit),
 ];
 
 const DUNGEON_STAIRS: &[Choice] = &[
     choice('d', "(D)escend", Action::Descend),
     choice('l', "(L)eave Dungeon", Action::LeaveDungeon),
-    choice('q', "(Q)uit", Action::Quit),
 ];
 
 const DUNGEON_MONSTER: &[Choice] = &[
     choice('a', "(A)ttack", Action::Attack),
     choice('r', "(R)un", Action::Flee),
-    choice('q', "(Q)uit", Action::Quit),
 ];
 
 const POPUP: &[Choice] = &[
@@ -109,6 +110,14 @@ const POPUP: &[Choice] = &[
     choice_key(KeyCode::Down, "", Action::PopupDown),
     choice_key(KeyCode::Enter, "Enter Choose", Action::PopupSelect),
     choice_key(KeyCode::Esc, "Esc Close", Action::PopupClose),
+    // Check your gear without closing the popup (e.g. while deciding what to swap).
+    choice('v', "(V)iew gear", Action::ToggleGearView),
+];
+
+/// Keys while the gear overview is open: just ways to close it.
+const GEAR_VIEW: &[Choice] = &[
+    choice_key(KeyCode::Esc, "Esc Close", Action::ToggleGearView),
+    choice('v', "", Action::ToggleGearView),
 ];
 
 /// Keys while the number spinner is open.
@@ -124,6 +133,10 @@ const SPINNER: &[Choice] = &[
 ];
 
 pub fn choices(app: &App) -> &'static [Choice] {
+    // The gear overview sits on top of everything, so it takes the keys first.
+    if app.gear_view {
+        return GEAR_VIEW;
+    }
     if app.spinner.is_some() {
         return SPINNER;
     }
@@ -148,7 +161,7 @@ pub fn choices(app: &App) -> &'static [Choice] {
 }
 
 fn extra_choices(app: &App) -> &'static [Choice] {
-    if app.popup.is_some() || app.spinner.is_some() { &[] } else { GLOBAL }
+    if app.popup.is_some() || app.spinner.is_some() || app.gear_view { &[] } else { GLOBAL }
 }
 
 pub fn hint_text(app: &App) -> String {
@@ -269,6 +282,7 @@ fn apply(app: &mut App, action: Action) {
         }
         Action::TrapCounter(index) => use_trap_counter(app, index),
         Action::OpenInventory => open_inventory(app),
+        Action::ToggleGearView => app.gear_view = !app.gear_view,
         Action::PopupUp => {
             if let Some(popup) = app.popup.as_mut() {
                 popup.previous();
@@ -1025,6 +1039,7 @@ fn report_gear_change(app: &mut App, change: &GearChange) {
 fn offer_next_swap(app: &mut App) {
     let Some(found) = app.pending_loot.first() else { return };
     let name = found.template().name.clone();
+    let summary = found.template().summary();
     let mut items: Vec<String> = app
         .character
         .inventory
@@ -1032,7 +1047,12 @@ fn offer_next_swap(app: &mut App) {
         .map(|entry| format!("Drop {}", entry.label()))
         .collect();
     items.push(format!("Leave the {name} behind"));
-    app.popup = Some(Popup::new(PopupKind::SwapLoot, format!("Bag full: {name}"), items));
+    let title = if summary.is_empty() {
+        format!("Bag full: {name}")
+    } else {
+        format!("Bag full: {name} ({summary})")
+    };
+    app.popup = Some(Popup::new(PopupKind::SwapLoot, title, items));
 }
 
 /// The player picked an entry in the swap prompt: a bag item to drop, or the last
@@ -1073,6 +1093,7 @@ fn leave_pending_item(app: &mut App) {
 /// Finish the current run. Leaving or escaping returns to the town square. Death loses
 /// all the gold being carried (banked gold is safe), and the player wakes up in the temple.
 pub fn end_run(app: &mut App, how: RunEnd) {
+    app.gear_view = false;
     app.run = None;
     app.active_enemy = None;
     app.active_trap = None;

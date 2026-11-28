@@ -164,3 +164,47 @@ impl Spinner {
         frame.render_widget(Paragraph::new(lines).block(block), area);
     }
 }
+
+/// A read-only overview of everything the character is wearing, with what each piece
+/// does. Drawn on top of everything else, including other popups.
+pub fn render_gear_view(frame: &mut Frame, character: &crate::character::Character) {
+    use crate::character::Slot;
+    use crate::mob::DamageType;
+
+    let mut lines: Vec<Line> = Slot::ALL
+        .iter()
+        .map(|&slot| {
+            let (name, summary) = match character.gear.get(slot) {
+                Some(entry) => (entry.template().name.clone(), entry.template().summary()),
+                None => ("-".to_string(), String::new()),
+            };
+            Line::from(vec![
+                format!("{:<10}", slot.name()).into(),
+                format!("{name:<24}").into(),
+                summary.dim(),
+            ])
+        })
+        .collect();
+
+    // Totals, so comparing a find against what you have is quick.
+    let damage: Vec<String> = character
+        .attack_damage()
+        .iter()
+        .map(|d| format!("{} {}", d.amount, d.damage_type))
+        .collect();
+    lines.push(Line::from(""));
+    lines.push(Line::from(format!(
+        "Attack {}  ·  Armor {} physical",
+        damage.join(" + "),
+        character.defense_against(DamageType::Physical)
+    )));
+
+    let height = lines.len() as u16 + 2;
+    let area = frame.area().centered(Constraint::Percentage(70), Constraint::Length(height));
+    let block = Block::bordered()
+        .title(Line::from(" Gear ").centered())
+        .title_bottom(Line::from(" Esc or V to close ").centered())
+        .border_style(Style::new().yellow());
+    frame.render_widget(Clear, area);
+    frame.render_widget(Paragraph::new(lines).block(block), area);
+}
