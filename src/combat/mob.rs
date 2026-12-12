@@ -3,36 +3,8 @@ use rand::Rng;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
-use crate::combat::{Affinity, Impact};
+use super::{Affinity, DamageType, Impact};
 use std::fmt;
-
-/// Elemental type of an attack. Matches the capitalized names in mobs.json
-/// ("Physical", "Air", ...), so no rename attribute is needed.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub enum DamageType {
-    Physical,
-    Air,
-    Earth,
-    Water,
-    Fire,
-    Light,
-    Dark,
-}
-
-impl fmt::Display for DamageType {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        let s = match self {
-            DamageType::Physical => "Physical",
-            DamageType::Air => "Air",
-            DamageType::Earth => "Earth",
-            DamageType::Water => "Water",
-            DamageType::Fire => "Fire",
-            DamageType::Light => "Light",
-            DamageType::Dark => "Dark",
-        };
-        write!(f, "{s}")
-    }
-}
 
 /// One attack a mob can use. Attacks always hit for a fixed amount.
 #[derive(Debug, Clone, Serialize, Deserialize)]

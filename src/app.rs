@@ -6,16 +6,15 @@ use ratatui::DefaultTerminal;
 use crate::character::Character;
 use crate::combat::{Damage, Impact};
 use crate::data;
-use crate::dungeon_run::{DungeonRun, RunEnd};
-use crate::enemy::{Enemy, EnemyEvent};
-use crate::inventory::InventoryItem;
-use crate::log::MessageLog;
+use crate::dungeon::{DungeonRun, RunEnd};
+use crate::combat::{Enemy, EnemyEvent};
+use crate::character::InventoryItem;
 use crate::menus::{end_run, handle_key, trap_goes_off};
-use crate::mob::DamageType;
-use crate::popup::{Popup, Spinner};
+use crate::combat::DamageType;
+use crate::ui::{self, MessageLog, Popup, Spinner};
 use crate::town::Town;
-use crate::trap::ActiveTrap;
-use crate::ui;
+use crate::dungeon::ActiveTrap;
+
 
 const HEART_RATE: Duration = Duration::from_millis(100);
 

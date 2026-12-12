@@ -3,11 +3,11 @@ use std::ops::RangeInclusive;
 use rand::seq::{IndexedRandom, SliceRandom};
 use rand::Rng;
 
-use crate::boss::{Boss, BossKind};
+use super::{Boss, BossKind};
 use crate::data::TownData;
-use crate::mob::Mob;
-use crate::theme::Theme;
-use crate::trap::Trap;
+use crate::combat::Mob;
+use super::Theme;
+use super::Trap;
 
 // ---- Balance ----
 

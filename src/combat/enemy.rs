@@ -1,6 +1,6 @@
 use crate::combat::{Damage, Hit, Impact};
 use crate::data;
-use crate::mob::{Attack, DamageType, Mob};
+use crate::combat::{Attack, DamageType, Mob};
 use rand::Rng;
 
 /// Something that happened during an enemy's tick, for the game to display or apply.

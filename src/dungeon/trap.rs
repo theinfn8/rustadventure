@@ -1,7 +1,7 @@
 use serde::Deserialize;
 
 use crate::combat::Impact;
-use crate::skill::Skill;
+use crate::character::Skill;
 
 /// Decides which counters make sense, and how they're worded.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]

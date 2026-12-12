@@ -5,16 +5,11 @@ use std::fs;
 use std::path::Path;
 use std::sync::OnceLock;
 
-use crate::boss::Boss;
-use crate::deck;
-use crate::item::{Item, Rarity};
-use crate::menus::{build_town_menu, Choice, GLOBAL_KEYS};
-use crate::mob::Mob;
-use crate::theme::Theme;
+use crate::combat::Mob;
+use crate::dungeon::{max_rooms, Boss, Theme, Trap};
+use crate::items::{eligible_items, level_range, Item, Rarity, Reward, TreasureTable};
+use crate::menus::{build_town_menu, build_trap_menu, Choice, GLOBAL_KEYS};
 use crate::town::{Town, TownAction};
-use crate::trap::Trap;
-use crate::menus::build_trap_menu;
-use crate::treasure::{eligible_items, level_range, Reward, TreasureTable};
 
 /// Shared data, used by every town.
 const SHARED_ITEMS: &str = "data/items.json";
@@ -364,7 +359,7 @@ fn validate_themes(themes: &[Theme], path: &str) -> Result<(), Box<dyn Error>> {
         if t.min_floor > t.max_floor {
             return Err(format!("{path}: '{}' has min_floor above max_floor", t.id).into());
         }
-        let needed = deck::max_rooms(t.max_floor) as usize;
+        let needed = max_rooms(t.max_floor) as usize;
         if t.descriptions.len() < needed {
             return Err(format!(
                 "{path}: '{}' has {} descriptions but floor {} can have {} rooms",

@@ -5,7 +5,7 @@ use rand::Rng;
 use serde::{Deserialize, Serialize};
 
 use crate::data::{self, TownData};
-use crate::item::{Item, ItemCategory, Rarity};
+use super::{Item, ItemCategory, Rarity};
 
 fn always() -> u32 {
     100

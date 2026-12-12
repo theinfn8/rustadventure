@@ -1,6 +1,6 @@
 use crate::combat::Statuses;
-use crate::deck::Deck;
-use crate::skill::{Skill, Skills};
+use super::Deck;
+use crate::character::{Skill, Skills};
 
 /// How a run ended. Decides what happens to what was found along the way.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

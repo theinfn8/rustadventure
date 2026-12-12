@@ -1,22 +1,12 @@
 mod data;
 mod app;
 mod menus;
-mod mob;
-mod enemy;
-mod skill;
-mod item;
+mod items;
 mod character;
-mod inventory;
-mod popup;
-mod boss;
-mod theme;
-mod deck;
 mod combat;
-mod dungeon_run;
-mod treasure;
 mod town;
-mod log;
-mod trap;
+mod dungeon;
+mod ui;
 
 use crate::app::App;
 

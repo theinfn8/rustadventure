@@ -27,7 +27,9 @@ The status effect idea got me planning out Boosts, short term benefits that only
 Items are currently working, activating based on text keys. With the exception of items that emulate abilities... because abilities don't exist yet. As a side note, rarity is based on an idea of what "rare" is for a particular game level. For example, bandages might be a common healing item at level 1, but a major healing potion might be common for level 20, so both are listed as common). I am still considering how to make shops work.
 I then moved to making gear usable. Gear items can now be equipped and unequipped at the bank. Removed/replaced items go straight into the bank (hence why gear changing goes on at the bank).
 While playtesting, I noticed that there was no way to check your current gear, which makes deciding on whether to keep or ditch a piece of gear more difficult. I added a global function to show current gear and a short description of what the items is providing.
-At this point, I realized that my app.rs code was getting particularly long, so I moved the rendering code out into its own ui module. I have some holdover functions that could probably use being moved to combat.rs. I am also reaching a point where I will likely restructure that code locations to ease navigating the files themselves. Problem for future me.
+At this point, I realized that my app.rs code was getting particularly long, so I moved the rendering code out into its own ui module. I have some holdover functions that could probably use being moved to combat.rs. I am also reaching a point where I will likely restructure the code locations to ease navigating the files themselves.
+I took part of the long weekend to restructure the code into modules for better readability. I grouped the chunks that I felt were related enough to co-exist made them visible to the other parts of the program. Time consuming, but not overly difficult.
+
 
 The current roadmap:
 \

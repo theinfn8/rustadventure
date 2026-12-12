@@ -1,6 +1,13 @@
 //! Drawing the screen. Everything here only reads the game state (apart from the
 //! list popups, whose scroll position ratatui updates while drawing them).
 
+mod log;
+mod popup;
+
+pub use log::MessageLog;
+pub use popup::{Popup, PopupKind, Spinner};
+
+use popup::render_gear_view;
 use ratatui::layout::{Constraint, Layout, Margin, Spacing};
 use ratatui::style::{Color, Style};
 use ratatui::symbols::merge::MergeStrategy;
@@ -10,7 +17,6 @@ use ratatui::Frame;
 
 use crate::app::{App, AppLocation, DungeonLocation};
 use crate::menus::hint_text;
-use crate::popup::render_gear_view;
 
 /// The active statuses, for the hint bar's border, e.g. " Poisoned (3) · Confused (1) ".
 fn status_summary(app: &App) -> Option<Line<'static>> {
@@ -73,7 +79,7 @@ pub fn render(app: &mut App, frame: &mut Frame) {
         .borders(Borders::ALL)
         .merge_borders(MergeStrategy::Exact);
     if app.location == AppLocation::Dungeon(DungeonLocation::Monster) {
-        hint_block = hint_block.title(attack_readiness(app).right_aligned());
+        hint_block = hint_block.title(attack_readiness(app).left_aligned());
     }
     if let Some(countdown) = trap_countdown(app) {
         hint_block = hint_block.title(countdown.right_aligned());

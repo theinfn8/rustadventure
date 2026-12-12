@@ -169,7 +169,7 @@ impl Spinner {
 /// does. Drawn on top of everything else, including other popups.
 pub fn render_gear_view(frame: &mut Frame, character: &crate::character::Character) {
     use crate::character::Slot;
-    use crate::mob::DamageType;
+    use crate::combat::DamageType;
 
     let mut lines: Vec<Line> = Slot::ALL
         .iter()

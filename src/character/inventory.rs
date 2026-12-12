@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::data;
-use crate::item::Item;
+use crate::items::Item;
 
 /// One entry in a bag or bank: which item, plus what's specific to this copy.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
