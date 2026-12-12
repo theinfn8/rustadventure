@@ -49,6 +49,19 @@ pub enum ItemCategory {
     Misc,
 }
 
+impl ItemCategory {
+    pub fn name(self) -> &'static str {
+        match self {
+            ItemCategory::Consumable => "Consumable",
+            ItemCategory::Weapon => "Weapon",
+            ItemCategory::Armor => "Armor",
+            ItemCategory::Accessory => "Accessory",
+            ItemCategory::Bag => "Bag",
+            ItemCategory::Misc => "Misc",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Item {
     pub id: String,
@@ -70,6 +83,11 @@ pub struct Item {
     pub uses: Option<u32>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub effects: Vec<Effect>,
+    /// Free-form labels such as "Dagger", "Blade" or "Heavy Armor", for abilities
+    /// and other rules to check. The game also adds a few automatically (see
+    /// `Item::auto_tags`), so those never need writing here.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
 }
 
 impl Item {
@@ -111,6 +129,48 @@ impl Item {
         parts.join(", ")
     }
 
+    /// Tags worked out from the item's other fields: its category ("Weapon",
+    /// "Armor"...) and, for weapons, "One-Handed" or "Two-Handed".
+    pub fn auto_tags(&self) -> Vec<&'static str> {
+        let mut tags = vec![self.category().name()];
+        match self.equip_to {
+            Some(EquipLocation::Weapon) => tags.push("One-Handed"),
+            Some(EquipLocation::Weapon2h) => tags.push("Two-Handed"),
+            _ => {}
+        }
+        tags
+    }
+
+    /// Every tag: the automatic ones first, then those from the data file.
+    pub fn all_tags(&self) -> Vec<&str> {
+        let mut tags = self.auto_tags();
+        tags.extend(self.tags.iter().map(String::as_str));
+        tags
+    }
+
+    /// Whether the item has this tag. Ignores case, so "dagger" matches "Dagger".
+    pub fn has_tag(&self, tag: &str) -> bool {
+        self.all_tags().iter().any(|t| t.eq_ignore_ascii_case(tag))
+    }
+
+    /// Checks the hand-written tags: none blank, none repeated, and none that
+    /// the game already adds automatically.
+    pub fn validate(&self) -> Result<(), String> {
+        let auto = self.auto_tags();
+        for (i, tag) in self.tags.iter().enumerate() {
+            if tag.trim().is_empty() {
+                return Err(format!("'{}' has a blank tag", self.id));
+            }
+            if self.tags[..i].iter().any(|t| t.eq_ignore_ascii_case(tag)) {
+                return Err(format!("'{}' lists the tag '{tag}' twice", self.id));
+            }
+            if auto.iter().any(|t| t.eq_ignore_ascii_case(tag)) {
+                return Err(format!("'{}': the tag '{tag}' is added automatically; remove it", self.id));
+            }
+        }
+        Ok(())
+    }
+
     /// Whether loot tables may pick this item.
     pub fn can_drop(&self) -> bool {
         self.rarity != Rarity::Never
@@ -124,7 +184,29 @@ mod t {
     fn parse() {
         let v: Vec<Item> = serde_json::from_str(&std::fs::read_to_string("data/items.json").unwrap()).unwrap();
         let mut ids = std::collections::HashSet::new();
-        for i in &v { assert!(ids.insert(i.id.clone()), "dup {}", i.id); }
+        for i in &v {
+            assert!(ids.insert(i.id.clone()), "dup {}", i.id);
+            i.validate().unwrap();
+        }
         println!("loaded {}", v.len());
+    }
+
+    #[test]
+    fn tags() {
+        let item: Item = serde_json::from_str(
+            r#"{"id":"d","name":"Dagger","codex":"","level":1,"value":1,
+                "equip_to":"Weapon","tags":["Dagger","Blade"]}"#,
+        )
+        .unwrap();
+        assert_eq!(item.all_tags(), ["Weapon", "One-Handed", "Dagger", "Blade"]);
+        assert!(item.has_tag("dagger"));
+        assert!(item.has_tag("Weapon"));
+        assert!(!item.has_tag("Two-Handed"));
+
+        let mut bad = item.clone();
+        bad.tags.push("weapon".into());
+        assert!(bad.validate().is_err());
+        bad.tags = vec!["Blade".into(), "blade".into()];
+        assert!(bad.validate().is_err());
     }
 }

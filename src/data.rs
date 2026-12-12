@@ -93,6 +93,7 @@ pub fn init() -> Result<(), Box<dyn Error>> {
     // Shared items.
     let shared: Vec<Item> = load(SHARED_ITEMS)?;
     for item in &shared {
+        item.validate().map_err(|e| format!("{SHARED_ITEMS}: {e}"))?;
         if item.rarity > MAX_SHARED_RARITY && item.can_drop() {
             return Err(format!(
                 "{SHARED_ITEMS}: '{}' is {:?}; rare and legendary items belong in a town's items.json",
@@ -187,6 +188,9 @@ fn load_town(
     let items_path = path("items.json");
     let town_items: Vec<Item> =
         if Path::new(&items_path).is_file() { load(&items_path)? } else { Vec::new() };
+    for item in &town_items {
+        item.validate().map_err(|e| format!("{items_path}: {e}"))?;
+    }
     let item_ids = add_unique(items, town_items, |i| &i.id, &items_path)?;
 
     let mobs_path = path("mobs.json");

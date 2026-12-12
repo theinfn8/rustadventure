@@ -332,4 +332,14 @@ impl Character {
             .sum();
         BASE_INVENTORY_SLOTS + from_bag
     }
+
+    /// Whether anything equipped has this tag (case is ignored).
+    pub fn has_tag(&self, tag: &str) -> bool {
+        self.iter().any(|entry| entry.template().has_tag(tag))
+    }
+
+    /// Whether anything equipped has at least one of these tags.
+    pub fn has_any_tag(&self, tags: &[String]) -> bool {
+        tags.iter().any(|tag| self.has_tag(tag))
+    }
 }
