@@ -2,7 +2,8 @@
 
 use ratatui::crossterm::event::KeyCode;
 use crate::app::{App, AppLocation, DungeonLocation};
-use crate::town::{BankService, Town, TownAction};
+use crate::character::SlotRow;
+use crate::town::{BankService, Town, TownAction, TrainerService};
 use crate::ui::PopupKind;
 
 use super::*;
@@ -97,6 +98,13 @@ pub(super) fn town_action(town: &Town, action: &'static TownAction) -> Action {
             BankService::EquipGear => PopupKind::EquipGear,
             BankService::UnequipGear => PopupKind::UnequipGear,
         }),
+        TownAction::Trainer { service } => Action::OpenTrainer(match service {
+            TrainerService::Disciplines => PopupKind::Disciplines,
+            TrainerService::AbilityRanks => PopupKind::AbilityRanks,
+            TrainerService::SetActions => PopupKind::Slots(SlotRow::Actions),
+            TrainerService::SetWards => PopupKind::Slots(SlotRow::Wards),
+        }),
+        TownAction::RaiseLevel => Action::RaiseLevel,
         TownAction::Pray => Action::Pray,
         TownAction::Travel { town } => Action::Travel(town),
         TownAction::Quit => Action::Quit,

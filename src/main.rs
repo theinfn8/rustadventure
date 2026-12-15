@@ -7,6 +7,7 @@ mod combat;
 mod town;
 mod dungeon;
 mod ui;
+mod abilities;
 
 use crate::app::App;
 

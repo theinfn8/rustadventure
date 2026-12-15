@@ -9,7 +9,7 @@ use crate::data;
 use crate::dungeon::{DungeonRun, RunEnd};
 use crate::combat::{Enemy, EnemyEvent};
 use crate::character::InventoryItem;
-use crate::menus::{end_run, handle_key, trap_goes_off};
+use crate::menus::{end_run, handle_key, trap_goes_off, ward_aftermath, ward_triggers};
 use crate::combat::DamageType;
 use crate::ui::{self, MessageLog, Popup, Spinner};
 use crate::town::Town;
@@ -183,9 +183,14 @@ impl App {
 
     /// Hit the player with typed damage, reduced by armor. `source` introduces it,
     /// e.g. "Dungeon Rat attacks with Bite for 2". Returns true if the player died.
+    /// An active ward that guards against the type triggers first and takes its
+    /// share off the hit; whatever else it does (striking back, healing) happens
+    /// after the hit lands.
     pub fn damage_player(&mut self, source: &str, damage: Damage) -> bool {
-        let dealt = self.character.damage_after_defense(damage.amount, damage.damage_type);
-        let blocked = damage.amount - dealt;
+        let ward = ward_triggers(self, damage.damage_type);
+        let incoming = damage.amount.saturating_sub(ward.as_ref().map_or(0, |w| w.reduction));
+        let dealt = self.character.damage_after_defense(incoming, damage.damage_type);
+        let blocked = incoming - dealt;
         let kind = damage.damage_type;
 
         let detail = match (self.god_mode, blocked) {
@@ -195,11 +200,16 @@ impl App {
         };
         self.log.damage(format!("{source} ({detail})"));
 
-        if self.god_mode {
-            return false;
+        if !self.god_mode {
+            self.character.take_damage(dealt);
+            if self.check_death() {
+                return true;
+            }
         }
-        self.character.take_damage(dealt);
-        self.check_death()
+        if let Some(ward) = ward {
+            ward_aftermath(self, &ward);
+        }
+        false
     }
 
     /// If the player is out of hits, end the run. Returns true if they died.

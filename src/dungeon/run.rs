@@ -25,12 +25,19 @@ pub struct DungeonRun {
     pub max_pools: Skills,
     /// Poison, confusion and the like. They end when the run does.
     pub statuses: Statuses,
+    /// The ward that's switched on (an ability id). It triggers when the player is
+    /// hit by a type it guards against, and lasts until switched off or the run ends.
+    pub active_ward: Option<String>,
+    /// XP earned this run. Added to the character's on leaving; lost on death.
+    pub xp: u32,
+    /// Whether the player has been told this run's XP has reached the level cap.
+    pub xp_full_warned: bool,
 }
 
 impl DungeonRun {
     /// Start a run on `deck`'s floor with full pools.
     pub fn new(deck: Deck, max_pools: Skills) -> Self {
-        Self { deck, pools: max_pools, max_pools, statuses: Statuses::default() }
+        Self { deck, pools: max_pools, max_pools, statuses: Statuses::default(), active_ward: None, xp: 0, xp_full_warned: false }
     }
 
     pub fn floor(&self) -> u32 {

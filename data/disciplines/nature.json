@@ -1,0 +1,10 @@
+[
+  {
+    "id": "grove_warden",
+    "name": "Grove Warden",
+    "codex": "The old groves keep their wardens, and the wardens keep the groves.",
+    "abilities": ["stone_throw", "thorn_armor", "mending_moss"],
+    "cost": 150,
+    "starting_skills": { "combat": 2, "defense": 3, "arcana": 2, "thievery": 1 }
+  }
+]

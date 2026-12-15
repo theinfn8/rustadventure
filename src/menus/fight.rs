@@ -1,6 +1,7 @@
 //! The player's basic attack and what happens when an enemy falls.
 
 use crate::app::App;
+use crate::character::xp_for_kill;
 use crate::combat::{Affinity, Hit, Status};
 use crate::dungeon::RoomEvent;
 
@@ -60,9 +61,27 @@ pub(super) fn enemy_defeated(app: &mut App) {
         Some(text) => app.log.log(text),
         None => app.log.log(format!("The {} is defeated!", template.name)),
     }
+    gain_xp(app, xp_for_kill(template.level, boss_text.is_some()));
     // Whatever it carried is left in the room, waiting to be searched for.
     leave_treasure(app, template.treasure_code, template.level);
     end_event(app);
+}
+
+/// Add XP to the run's pool. The first time banked XP plus this run's would
+/// reach the next level, warn that anything more will be wasted until the
+/// level is raised at the Guild.
+pub(super) fn gain_xp(app: &mut App, amount: u32) {
+    let Some(run) = app.run.as_mut() else { return };
+    run.xp += amount;
+    app.log.loot(format!("+{amount} XP ({} this run)", run.xp));
+    let c = &app.character;
+    if !run.xp_full_warned && c.xp + run.xp >= c.xp_needed() {
+        run.xp_full_warned = true;
+        app.log.warn(format!(
+            "You've learned all the dungeon can teach you for now. The Guild can raise you to level {}.",
+            c.level + 1
+        ));
+    }
 }
 
 /// A combat log line explaining an affinity, or None for a normal hit.

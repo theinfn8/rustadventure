@@ -29,12 +29,17 @@ I then moved to making gear usable. Gear items can now be equipped and unequippe
 While playtesting, I noticed that there was no way to check your current gear, which makes deciding on whether to keep or ditch a piece of gear more difficult. I added a global function to show current gear and a short description of what the items is providing.
 At this point, I realized that my app.rs code was getting particularly long, so I moved the rendering code out into its own ui module. I have some holdover functions that could probably use being moved to combat.rs. I am also reaching a point where I will likely restructure the code locations to ease navigating the files themselves.
 I took part of the long weekend to restructure the code into modules for better readability. I grouped the chunks that I felt were related enough to co-exist made them visible to the other parts of the program. Time consuming, but not overly difficult.
+After this I moved to the abilties, initially architecting the functionality of the abilities (costs, cooldowns, functionality) and divided them into disciplines that kind of act as an initial class when the first one is purchased. Abilities track uses that decide when an ability can rank up. Ranked up abilities perform better, doing/resisting more damage, having a shorter cooldown, etc. New abilities can be opened up in a a discipline when the characters level at the guild rises to a high enough level. I improved one piece at a time, testing the functionality as I went along. With the bones laid out, the game is almost ready to move into an expansion phase.
+I added guild/character level functions in order to test the ranking system for abilities. XP is tied to a dungeon run and that pool is lost if the character is defeated. In the town, I adjusted the guild menu to add a level increase function. Relatively easy since the Town groundwork was already laid.
 
 
 The current roadmap:
 \
-- Expand town functions
-- Grant XP rewards for combat completion
-- Add character improvement functions (new training, skills, spells, and abilities)
+- Expand town functions (still need rumours, message board, shop functionality, and the sleep/save function)
+- Add additional item capabilities
 - Add alternate exploration events
 - Expand dungeon data to increase the depth of the dungeon (currently only 5 levels)
+- Expand item data
+- Expand mob data
+- Expand disciplines and abilities
+- Write modding documentation

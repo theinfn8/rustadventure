@@ -4,12 +4,12 @@ use ratatui::text::Line;
 use ratatui::widgets::{Block, Clear, List, ListItem, ListState, Paragraph};
 use ratatui::Frame;
 
+use crate::character::SlotRow;
+
 /// What the popup is for. Decides what happens when the player picks an entry.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PopupKind {
     Inventory,
-    Attacks,
-    Defenses,
     /// The bag is full: pick something to drop for the found item, or leave it.
     SwapLoot,
     /// Bank: choose how much gold to deposit or withdraw.
@@ -25,6 +25,18 @@ pub enum PopupKind {
     EquipGear,
     /// Bank: pick a worn item to take off.
     UnequipGear,
+    /// Trainer: buy a discipline.
+    Disciplines,
+    /// Trainer: learn abilities and train ranks.
+    AbilityRanks,
+    /// Guild: choose where a new level's point goes.
+    RaiseLevel,
+    /// Every learned ability: use one (in a run) or read about it (in town).
+    AbilityBook,
+    /// Trainer: pick a slot in a row to fill.
+    Slots(SlotRow),
+    /// Trainer: pick the ability for this slot.
+    FillSlot(SlotRow, usize),
 }
 
 /// A centered list the player scrolls with the arrow keys and picks from with Enter.

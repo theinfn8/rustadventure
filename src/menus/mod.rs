@@ -2,27 +2,35 @@
 //! This file holds the parts every action passes through; each kind of action
 //! lives in its own submodule.
 
+mod ability_use;
 mod bank;
 mod dungeon;
 mod fight;
+mod guild;
 mod items;
 mod town;
+mod trainer;
 mod traps;
 
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyEventKind};
 use crate::app::{App, AppLocation, DungeonLocation};
+use crate::character::SlotRow;
 use crate::dungeon::RunEnd;
 use crate::ui::{Popup, PopupKind};
 
 // Each submodule's functions, for apply() and for the other submodules.
+use ability_use::*;
 use bank::*;
 use dungeon::*;
 use fight::*;
+use guild::*;
 use items::*;
 use town::*;
+use trainer::*;
 use traps::*;
 
 // What the rest of the game uses from here.
+pub use ability_use::{ward_aftermath, ward_triggers};
 pub use dungeon::end_run;
 pub use town::build_town_menu;
 pub use traps::{build_trap_menu, trap_goes_off};
@@ -41,9 +49,13 @@ pub enum Action {
     Flee,
     Search,
     /// Toggle god mode (testing aid).
+    /// Open the Guild's level-up choice.
+    RaiseLevel,
     Pray,
     /// Open one of the bank's popups.
     OpenBank(PopupKind),
+    /// Open one of the trainer's popups.
+    OpenTrainer(PopupKind),
     /// Use counter number N of the sprung trap.
     TrapCounter(usize),
     EnterFloor,
@@ -52,6 +64,10 @@ pub enum Action {
     EnterBossRoom,
     LeaveDungeon,
     OpenInventory,
+    /// Open the Ability Book: use an ability in a run, read about it in town.
+    OpenAbilityBook,
+    /// Use the ability in this slot (keys 1-8).
+    UseSlot(SlotRow, usize),
     /// Show or hide the gear overview.
     ToggleGearView,
     PopupUp,
@@ -83,10 +99,19 @@ const fn choice_key(key: KeyCode, label: &'static str, action: Action) -> Choice
 const GLOBAL: &[Choice] = &[
     choice('i', "", Action::OpenInventory),
     choice('v', "", Action::ToggleGearView),
+    choice('k', "", Action::OpenAbilityBook),
+    choice('1', "", Action::UseSlot(SlotRow::Actions, 0)),
+    choice('2', "", Action::UseSlot(SlotRow::Actions, 1)),
+    choice('3', "", Action::UseSlot(SlotRow::Actions, 2)),
+    choice('4', "", Action::UseSlot(SlotRow::Actions, 3)),
+    choice('5', "", Action::UseSlot(SlotRow::Wards, 0)),
+    choice('6', "", Action::UseSlot(SlotRow::Wards, 1)),
+    choice('7', "", Action::UseSlot(SlotRow::Wards, 2)),
+    choice('8', "", Action::UseSlot(SlotRow::Wards, 3)),
 ];
 
 /// Keys that work everywhere, so town data may not use them.
-pub const GLOBAL_KEYS: &[char] = &['i', 'v'];
+pub const GLOBAL_KEYS: &[char] = &['i', 'v', 'k', '1', '2', '3', '4', '5', '6', '7', '8'];
 
 const ENTER_DUNGEON: Action = Action::GoTo(AppLocation::Dungeon(DungeonLocation::Entrance));
 
@@ -254,6 +279,7 @@ fn apply(app: &mut App, action: Action) {
             end_run(app, RunEnd::Fled);
         }
         Action::Search => search_room(app),
+        Action::RaiseLevel => open_raise_level(app),
         Action::Pray => {
             app.god_mode = !app.god_mode;
             let text = if app.god_mode {
@@ -264,6 +290,7 @@ fn apply(app: &mut App, action: Action) {
             app.log.system(text);
         }
         Action::OpenBank(kind) => open_bank_popup(app, kind),
+        Action::OpenTrainer(kind) => open_trainer_popup(app, kind),
         Action::SpinnerStep(delta) => {
             if let Some(spinner) = app.spinner.as_mut() {
                 spinner.step(delta);
@@ -294,6 +321,8 @@ fn apply(app: &mut App, action: Action) {
         }
         Action::TrapCounter(index) => use_trap_counter(app, index),
         Action::OpenInventory => open_inventory(app),
+        Action::OpenAbilityBook => open_ability_book(app),
+        Action::UseSlot(row, index) => use_slot(app, row, index),
         Action::ToggleGearView => app.gear_view = !app.gear_view,
         Action::PopupUp => {
             if let Some(popup) = app.popup.as_mut() {
@@ -336,13 +365,16 @@ fn on_popup_select(app: &mut App, kind: PopupKind, index: Option<usize>) {
         PopupKind::UnequipGear => unequip_gear(app, index),
         PopupKind::StoreItem => store_item(app, index),
         PopupKind::RetrieveItem => retrieve_item(app, index),
+        PopupKind::Disciplines => buy_discipline(app, index),
+        PopupKind::AbilityRanks => train_ability(app, index),
+        PopupKind::AbilityBook => book_select(app, index),
+        PopupKind::RaiseLevel => raise_level(app, index),
+        PopupKind::Slots(row) => choose_slot(app, row, index),
+        PopupKind::FillSlot(row, slot) => fill_slot(app, row, slot, index),
         // Gold amounts use the spinner, not a list (see on_spinner_confirm).
         PopupKind::DepositGold
         | PopupKind::WithdrawGold
         | PopupKind::StoreAmount(_)
         | PopupKind::RetrieveAmount(_) => {}
-        PopupKind::Attacks | PopupKind::Defenses => {
-            // TODO: assign or use the chosen ability once abilities exist.
-        }
     }
 }

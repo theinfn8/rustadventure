@@ -89,7 +89,7 @@ pub(super) fn search_room(app: &mut App) {
 /// all the gold being carried (banked gold is safe), and the player wakes up in the temple.
 pub fn end_run(app: &mut App, how: RunEnd) {
     app.gear_view = false;
-    app.run = None;
+    let run_xp = app.run.take().map_or(0, |run| run.xp);
     app.active_enemy = None;
     app.active_trap = None;
     // Close anything left open, e.g. the inventory popup mid-fight.
@@ -98,8 +98,14 @@ pub fn end_run(app: &mut App, how: RunEnd) {
     app.pending_loot.clear();
 
     match how {
-        RunEnd::Left | RunEnd::Fled => go_to(app, app.town_start()),
+        RunEnd::Left | RunEnd::Fled => {
+            go_to(app, app.town_start());
+            bring_back_xp(app, run_xp);
+        }
         RunEnd::Died => {
+            if run_xp > 0 {
+                app.log.damage(format!("The {run_xp} XP you earned on this run is lost."));
+            }
             let lost = app.character.gold;
             app.character.gold = 0;
             // TODO: decide whether waking restores all hits, or only some until the player rests.
@@ -112,6 +118,23 @@ pub fn end_run(app: &mut App, how: RunEnd) {
                 app.log.damage(format!("Your coin purse is gone. {lost} gold lost."));
             }
         }
+    }
+}
+
+/// Add a run's XP to the character, up to the next level's threshold.
+fn bring_back_xp(app: &mut App, xp: u32) {
+    if xp == 0 {
+        return;
+    }
+    let (kept, lost) = app.character.bank_xp(xp);
+    let c = &app.character;
+    app.log.loot(format!("You bring back {kept} XP. ({}/{})", c.xp, c.xp_needed()));
+    if lost > 0 {
+        app.log.warn(format!(
+            "{lost} XP went to waste. Raise your level at the Guild before your next run."
+        ));
+    } else if c.can_level() {
+        app.log.system(format!("The Guild can raise you to level {}.", c.level + 1));
     }
 }
 

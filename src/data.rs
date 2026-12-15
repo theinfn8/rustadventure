@@ -5,6 +5,7 @@ use std::fs;
 use std::path::Path;
 use std::sync::OnceLock;
 
+use crate::abilities::{self, Ability, Discipline};
 use crate::combat::Mob;
 use crate::dungeon::{max_rooms, Boss, Theme, Trap};
 use crate::items::{eligible_items, level_range, Item, Rarity, Reward, TreasureTable};
@@ -33,6 +34,10 @@ pub struct GameData {
     pub mobs: HashMap<String, Mob>,
     pub treasure: HashMap<u32, TreasureTable>,
     pub towns: HashMap<String, TownData>,
+    /// Every ability (data/abilities/*.json), by ID.
+    pub abilities: HashMap<String, Ability>,
+    /// Every discipline (data/disciplines/*.json), by ID.
+    pub disciplines: HashMap<String, Discipline>,
 }
 
 /// One town and its dungeon.
@@ -147,8 +152,20 @@ pub fn init() -> Result<(), Box<dyn Error>> {
         }
     }
 
+    // Abilities and disciplines. After every item is loaded, so the tags in
+    // ability requirements can be checked against real items.
+    let known_tags: HashSet<String> = items
+        .values()
+        .flat_map(|i| i.all_tags().into_iter().map(str::to_lowercase))
+        .collect();
+    let abilities::AbilityData { abilities, disciplines } = abilities::load_all(&known_tags)?;
+    for data in towns.values() {
+        abilities::validate_trainer(&data.town.trainer, &disciplines)
+            .map_err(|e| format!("{}/town.json: {e}", data.folder))?;
+    }
+
     GAME_DATA
-        .set(GameData { items, shared_item_ids, mobs, treasure, towns })
+        .set(GameData { items, shared_item_ids, mobs, treasure, towns, abilities, disciplines })
         .map_err(|_| "game data already initialized")?;
 
     // Menus point into the loaded town data, so they're built once it's in place.
@@ -238,6 +255,14 @@ pub fn get() -> &'static GameData {
 /// Any item, from any file.
 pub fn item(id: &str) -> Option<&'static Item> {
     get().items.get(id)
+}
+
+pub fn ability(id: &str) -> Option<&'static Ability> {
+    get().abilities.get(id)
+}
+
+pub fn discipline(id: &str) -> Option<&'static Discipline> {
+    get().disciplines.get(id)
 }
 
 /// Any regular mob, from any town.
@@ -431,4 +456,16 @@ fn validate_treasure() -> Result<(), Box<dyn Error>> {
         }
     }
     Ok(())
+}
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn loads_all_game_data() {
+        // Another test may have loaded the data first; only a real load error fails.
+        if let Err(e) = super::init() {
+            assert_eq!(e.to_string(), "game data already initialized");
+        }
+        assert!(super::discipline("grove_warden").is_some());
+        assert!(super::ability("thorn_armor").is_some());
+    }
 }

@@ -1,5 +1,7 @@
 use serde::Deserialize;
 
+use crate::abilities::TrainerOffer;
+
 /// Bank services a town choice can open.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -10,6 +12,20 @@ pub enum BankService {
     RetrieveItem,
     EquipGear,
     UnequipGear,
+}
+
+/// Trainer services a town choice can open.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TrainerService {
+    /// Buy access to a discipline.
+    Disciplines,
+    /// Learn new abilities and train ranks.
+    AbilityRanks,
+    /// Choose the abilities in the action slots (keys 1-4).
+    SetActions,
+    /// Choose the abilities in the ward slots (keys 5-8).
+    SetWards,
 }
 
 /// The standard things a town menu choice can do. Anything a town builder needs
@@ -24,6 +40,9 @@ pub enum TownAction {
     /// Head to the dungeon entrance.
     EnterDungeon,
     Bank { service: BankService },
+    Trainer { service: TrainerService },
+    /// Raise the character's level, if they have the XP and gold.
+    RaiseLevel,
     /// Toggle god mode (testing aid).
     Pray,
     /// Go to another town, by its id.
@@ -96,6 +115,9 @@ pub struct Town {
     pub wake_text: String,
     pub dungeon: DungeonInfo,
     pub locations: Vec<TownSpot>,
+    /// The disciplines this town's trainer teaches, and how far.
+    #[serde(default)]
+    pub trainer: Vec<TrainerOffer>,
 }
 
 impl Town {

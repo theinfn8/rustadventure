@@ -188,6 +188,7 @@ pub(super) fn gear_label(app: &App, from: Source, index: usize) -> String {
     let kind = match entry.template().equip_to {
         Some(EquipLocation::Weapon) => "one-handed",
         Some(EquipLocation::Weapon2h) => "two-handed",
+        Some(EquipLocation::Shield) => "shield",
         Some(EquipLocation::Head) => "head",
         Some(EquipLocation::Chest) => "chest",
         Some(EquipLocation::Gloves) => "gloves",

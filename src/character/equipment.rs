@@ -65,6 +65,7 @@ impl Slot {
             EquipLocation::Finger => &[Slot::Finger1, Slot::Finger2],
             EquipLocation::Weapon => &[Slot::MainHand, Slot::OffHand],
             EquipLocation::Weapon2h => &[Slot::MainHand],
+            EquipLocation::Shield => &[Slot::OffHand],
             EquipLocation::Bag => &[Slot::Bag],
         }
     }
@@ -164,6 +165,16 @@ impl Equipment {
         self.main_hand
             .as_ref()
             .is_some_and(|e| e.template().equip_to == Some(EquipLocation::Weapon2h))
+    }
+
+    /// Whether anything equipped has this tag (case is ignored).
+    pub fn has_tag(&self, tag: &str) -> bool {
+        self.iter().any(|entry| entry.template().has_tag(tag))
+    }
+
+    /// Whether anything equipped has at least one of these tags.
+    pub fn has_any_tag(&self, tags: &[String]) -> bool {
+        tags.iter().any(|tag| self.has_tag(tag))
     }
 }
 
@@ -333,13 +344,4 @@ impl Character {
         BASE_INVENTORY_SLOTS + from_bag
     }
 
-    /// Whether anything equipped has this tag (case is ignored).
-    pub fn has_tag(&self, tag: &str) -> bool {
-        self.iter().any(|entry| entry.template().has_tag(tag))
-    }
-
-    /// Whether anything equipped has at least one of these tags.
-    pub fn has_any_tag(&self, tags: &[String]) -> bool {
-        tags.iter().any(|tag| self.has_tag(tag))
-    }
 }

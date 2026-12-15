@@ -6,10 +6,14 @@ use std::collections::HashMap;
 
 mod equipment;
 mod inventory;
+mod learned;
+mod leveling;
 mod skill;
 
 pub use equipment::{Equipment, GearChange, Slot, Source};
 pub use inventory::{Inventory, InventoryItem};
+pub use leveling::{level_cost, xp_for_kill, LevelReward};
+pub use learned::{rank_cap_for_level, LearnedAbility, SlotRow, SLOT_COUNT};
 pub use skill::{Skill, Skills};
 
 pub const BASE_INVENTORY_SLOTS: u32 = 4;
@@ -21,8 +25,6 @@ pub const UNARMED_DAMAGE: u32 = 1;
 pub const UNARMED_ATTACK_RATE: u32 = 15;
 pub const ONE_HANDED_ATTACK_RATE: u32 = 20;
 pub const TWO_HANDED_ATTACK_RATE: u32 = 30;
-
-/// Where an item to equip is taken from.
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Character {
@@ -41,6 +43,18 @@ pub struct Character {
     /// A dungeon that isn't listed hasn't been visited yet.
     #[serde(default)]
     pub dungeon_progress: HashMap<String, u32>,
+    /// Discipline ids the character owns.
+    #[serde(default)]
+    pub disciplines: Vec<String>,
+    /// Abilities learned from those disciplines, with rank and uses.
+    #[serde(default)]
+    pub abilities: Vec<LearnedAbility>,
+    /// Ability ids in the action slots (keys 1-4).
+    #[serde(default)]
+    pub action_slots: [Option<String>; SLOT_COUNT],
+    /// Ability ids in the ward slots (keys 5-8).
+    #[serde(default)]
+    pub ward_slots: [Option<String>; SLOT_COUNT],
 }
 
 impl Character {
@@ -58,6 +72,10 @@ impl Character {
             inventory: Inventory::with_slots(BASE_INVENTORY_SLOTS),
             bank: Inventory::unlimited(),
             dungeon_progress: HashMap::new(),
+            disciplines: Vec::new(),
+            abilities: Vec::new(),
+            action_slots: Default::default(),
+            ward_slots: Default::default(),
         }
     }
 

@@ -1,0 +1,40 @@
+[
+  {
+    "id": "fire_bolt",
+    "name": "Fire Bolt",
+    "codex": "A spit of flame flung from the palm. Slow to gather, hard to shrug off.",
+    "kind": "attack",
+    "cost": [{ "skill": "Arcana", "amount": 1 }],
+    "cooldown": 30,
+    "cooldown_per_rank": -3,
+    "effects": [{ "type": "damage", "amount": 3, "damage_type": "Fire", "per_rank": 1 }],
+    "rank_at": [10, 30, 70],
+    "train_cost": [40, 120, 300],
+    "use_text": "A bolt of flame streaks toward the {enemy}!"
+  },
+  {
+    "id": "ember_ward",
+    "name": "Ember Ward",
+    "codex": "A shimmer of heat that drinks in flame before it reaches you.",
+    "kind": "defense",
+    "guards": ["Fire"],
+    "cost": [{ "skill": "Arcana", "amount": 1 }],
+    "effects": [{ "type": "defend", "amount": 2, "damage_type": "Fire", "per_rank": 1 }],
+    "rank_at": [8, 24],
+    "use_text": "The ember ward flares and swallows the heat."
+  },
+  {
+    "id": "cauterize",
+    "name": "Cauterize",
+    "codex": "Searing a wound closed hurts, but it stops poison spreading.",
+    "kind": "misc",
+    "cost": [{ "skill": "Arcana", "amount": 2 }],
+    "cooldown": 20,
+    "effects": [
+      { "type": "cure", "status": "poisoned" },
+      { "type": "heal", "amount": 1, "per_rank": 1 }
+    ],
+    "max_rank": 3,
+    "use_text": "You press burning fingers to the wound."
+  }
+]

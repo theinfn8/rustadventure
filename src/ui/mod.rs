@@ -9,14 +9,22 @@ pub use popup::{Popup, PopupKind, Spinner};
 
 use popup::render_gear_view;
 use ratatui::layout::{Constraint, Layout, Margin, Spacing};
-use ratatui::style::{Color, Style};
+use ratatui::style::{Color, Style, Stylize};
 use ratatui::symbols::merge::MergeStrategy;
 use ratatui::text::Line;
 use ratatui::widgets::{Block, Borders, Paragraph, Scrollbar, ScrollbarOrientation, ScrollbarState, Wrap};
 use ratatui::Frame;
 
 use crate::app::{App, AppLocation, DungeonLocation};
+use crate::character::{SlotRow, SLOT_COUNT};
 use crate::menus::hint_text;
+
+/// The ward that's switched on, for the hint bar's border: " Ward: Ember Ward ".
+fn ward_summary(app: &App) -> Option<Line<'static>> {
+    let id = app.run.as_ref()?.active_ward.as_deref()?;
+    let learned = app.character.learned(id)?;
+    Some(Line::from(format!(" Ward: {} ", learned.display_name())).green())
+}
 
 /// The active statuses, for the hint bar's border, e.g. " Poisoned (3) · Confused (1) ".
 fn status_summary(app: &App) -> Option<Line<'static>> {
@@ -84,14 +92,17 @@ pub fn render(app: &mut App, frame: &mut Frame) {
     if let Some(countdown) = trap_countdown(app) {
         hint_block = hint_block.title(countdown.right_aligned());
     }
+    if let Some(ward) = ward_summary(app) {
+        hint_block = hint_block.title(ward.left_aligned());
+    }
     if let Some(statuses) = status_summary(app) {
         hint_block = hint_block.title(statuses.left_aligned());
     }
     let hintbar = Paragraph::new(hint_text(app)).block(hint_block);
 
     let stats_box = stats_widget(app, stats.width.saturating_sub(2));
-    let attacks_box = slots_widget("(A)ttack", 1);
-    let defenses_box = slots_widget("(D)efense", 5);
+    let attacks_box = slots_widget(app, SlotRow::Actions);
+    let defenses_box = slots_widget(app, SlotRow::Wards);
     let inventory_box = inventory_widget(app);
 
     frame.render_widget(content, description);
@@ -138,7 +149,7 @@ fn stats_widget(app: &App, inner: u16) -> Paragraph<'static> {
 
     let lines = vec![
         Line::from(c.name.clone()).centered(),
-        Line::from(format!("{:<half$}{}", format!("Level: {}", c.level), format!("XP: {}", c.xp))),
+        Line::from(format!("{:<half$}{}", format!("Level: {}", c.level), xp_text(app))),
         Line::from(format!("Hits: {}/{}", c.current_hits, c.max_hits)),
         skill_line("Combat", base.combat, current.combat, max.combat),
         skill_line("Defense", base.defense, current.defense, max.defense),
@@ -149,11 +160,41 @@ fn stats_widget(app: &App, inner: u16) -> Paragraph<'static> {
     Paragraph::new(lines).block(panel(title))
 }
 
-/// Four hotkey slots, numbered from `first_key`. Placeholder until abilities exist.
-fn slots_widget(title: &'static str, first_key: u32) -> Paragraph<'static> {
-    let lines: Vec<Line> = (first_key..first_key + 4)
-        .map(|key| Line::from(format!("{key} -")))
+/// "XP: 40/100", with this run's unbanked XP added during a run: "XP: 40/100 +25".
+/// A ↑ marks a level ready to raise at the Guild.
+fn xp_text(app: &App) -> String {
+    let c = &app.character;
+    let run_xp = app.run.as_ref().map_or(0, |run| run.xp);
+    let mut text = format!("XP: {}/{}", c.xp, c.xp_needed());
+    if run_xp > 0 {
+        text.push_str(&format!(" +{run_xp}"));
+    }
+    if c.xp + run_xp >= c.xp_needed() {
+        text.push('↑');
+    }
+    text
+}
+
+/// One row of ability slots: "1 Fire Bolt II", or "1 -" when empty.
+/// The ward that's switched on is marked and highlighted.
+fn slots_widget(app: &App, row: SlotRow) -> Paragraph<'static> {
+    let active_ward = app.run.as_ref().and_then(|run| run.active_ward.as_deref());
+    let lines: Vec<Line> = (0..SLOT_COUNT)
+        .map(|i| {
+            let key = row.first_key() + i;
+            match app.character.slotted(row, i) {
+                Some(learned) if active_ward == Some(learned.id.as_str()) => {
+                    Line::from(format!("{key} {} ◆", learned.display_name())).green().bold()
+                }
+                Some(learned) => Line::from(format!("{key} {}", learned.display_name())),
+                None => Line::from(format!("{key} -")).dim(),
+            }
+        })
         .collect();
+    let title = match row {
+        SlotRow::Actions => "Actions · Ability Boo(k)",
+        SlotRow::Wards => "Wards",
+    };
     Paragraph::new(lines).block(panel(title))
 }
 
@@ -192,3 +233,5 @@ fn attack_readiness(app: &App) -> Line<'static> {
     let bar = format!("{}{}", "■".repeat(filled), "□".repeat(WIDTH as usize - filled));
     Line::from(format!(" Attack: {bar} "))
 }
+
+

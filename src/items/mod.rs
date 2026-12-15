@@ -17,6 +17,8 @@ pub enum EquipLocation {
     Finger,
     Weapon,
     Weapon2h,
+    /// Off hand only. Never deals damage.
+    Shield,
     Bag,
 }
 
@@ -40,7 +42,7 @@ pub enum ItemCategory {
     Consumable,
     /// One- or two-handed weapons.
     Weapon,
-    /// Head, chest, gloves, legs and feet.
+    /// Head, chest, gloves, legs, feet and shields.
     Armor,
     /// Neck and finger slots.
     Accessory,
@@ -100,7 +102,8 @@ impl Item {
                 | EquipLocation::Chest
                 | EquipLocation::Gloves
                 | EquipLocation::Legs
-                | EquipLocation::Feet,
+                | EquipLocation::Feet
+                | EquipLocation::Shield,
             ) => ItemCategory::Armor,
             Some(EquipLocation::Neck | EquipLocation::Finger) => ItemCategory::Accessory,
             Some(EquipLocation::Bag) => ItemCategory::Bag,
@@ -130,12 +133,13 @@ impl Item {
     }
 
     /// Tags worked out from the item's other fields: its category ("Weapon",
-    /// "Armor"...) and, for weapons, "One-Handed" or "Two-Handed".
+    /// "Armor"...), "One-Handed" or "Two-Handed" for weapons, and "Shield".
     pub fn auto_tags(&self) -> Vec<&'static str> {
         let mut tags = vec![self.category().name()];
         match self.equip_to {
             Some(EquipLocation::Weapon) => tags.push("One-Handed"),
             Some(EquipLocation::Weapon2h) => tags.push("Two-Handed"),
+            Some(EquipLocation::Shield) => tags.push("Shield"),
             _ => {}
         }
         tags

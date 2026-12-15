@@ -10,6 +10,10 @@
     "first_floor": 1,
     "recommended_level": 1
   },
+  "trainer": [
+    { "discipline": "fire_elementalist", "max_rank": 3 },
+    { "discipline": "grove_warden", "max_rank": 3 }
+  ],
   "locations": [
     {
       "id": "square",
@@ -31,7 +35,8 @@
       "name": "guild",
       "description": "Smoke hangs under the rafters. Every table holds someone you'd rather not owe money to.",
       "choices": [
-        { "key": "r", "label": "(R)umours", "action": {"type": "message", "text": "You listen in to the local rumours."} },
+        { "key": "r", "label": "(R)aise Level", "action": {"type": "raise_level"} },
+        { "key": "u", "label": "R(u)mours", "action": {"type": "message", "text": "You listen in to the local rumours."} },
         { "key": "m", "label": "(M)essageboard", "action": {"type": "message", "text": "You read the messages on the messageboard."} },
         { "key": "s", "label": "(S)leep", "action": {"type": "message", "text": "You head to your room for the night."} },
         { "key": "e", "label": "(E)xit", "action": {"type": "go_to", "location": "square"} }
@@ -77,7 +82,10 @@
       "name": "trainer",
       "description": "The practice yard is packed dirt, battered dummies, and one very patient instructor.",
       "choices": [
-        { "key": "t", "label": "(T)rain", "action": {"type": "message", "text": "You train with the trainer."} },
+        { "key": "l", "label": "(L)earn Discipline", "action": {"type": "trainer", "service": "disciplines"} },
+        { "key": "r", "label": "(R)ank-up Ability", "action": {"type": "trainer", "service": "ability_ranks"} },
+        { "key": "a", "label": "Set (A)ctions", "action": {"type": "trainer", "service": "set_actions"} },
+        { "key": "w", "label": "Set (W)ards", "action": {"type": "trainer", "service": "set_wards"} },
         { "key": "e", "label": "(E)xit", "action": {"type": "go_to", "location": "square"} }
       ]
     },

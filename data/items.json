@@ -7,6 +7,10 @@
     "value": 8,
     "rarity": "common",
     "equip_to": "Weapon",
+    "tags": [
+      "Sword",
+      "Blade"
+    ],
     "effects": [
       {
         "type": "damage",
@@ -23,6 +27,10 @@
     "value": 25,
     "rarity": "common",
     "equip_to": "Weapon",
+    "tags": [
+      "Sword",
+      "Blade"
+    ],
     "effects": [
       {
         "type": "damage",
@@ -37,19 +45,31 @@
     ]
   },
   {
-  "id": "flaming_dagger",
-  "name": "Flaming Dagger",
-  "codex": "A slim, wicked blade wreathed in a steady orange flame. The fire never seems to burn its wielder, only whatever the edge finds. Light enough to make quick, careful work of locks as well.",
-  "level": 2,
-  "value": 70,
-  "rarity": "uncommon",
-  "equip_to": "Weapon",
-  "effects": [
-    { "type": "damage", "amount": 1, "damage_type": "Physical" },
-    { "type": "damage", "amount": 1, "damage_type": "Fire" },
-    { "type": "skill", "amount": 1, "skill": "Thievery" }
-  ],
-  "attack_rate": 15
+    "id": "flaming_dagger",
+    "name": "Flaming Dagger",
+    "codex": "A slim, wicked blade wreathed in a steady orange flame. The fire never seems to burn its wielder, only whatever the edge finds. Light enough to make quick, careful work of locks as well.",
+    "level": 2,
+    "value": 70,
+    "rarity": "uncommon",
+    "equip_to": "Weapon",
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 1,
+        "damage_type": "Physical"
+      },
+      {
+        "type": "damage",
+        "amount": 1,
+        "damage_type": "Fire"
+      },
+      {
+        "type": "skill",
+        "amount": 1,
+        "skill": "Thievery"
+      }
+    ],
+    "attack_rate": 15
   },
   {
     "id": "footmans_mace",
@@ -59,6 +79,10 @@
     "value": 55,
     "rarity": "common",
     "equip_to": "Weapon",
+    "tags": [
+      "Mace",
+      "Blunt"
+    ],
     "effects": [
       {
         "type": "damage",
@@ -75,6 +99,11 @@
     "value": 95,
     "rarity": "common",
     "equip_to": "Weapon",
+    "tags": [
+      "Sword",
+      "Blade",
+      "Finesse"
+    ],
     "effects": [
       {
         "type": "damage",
@@ -96,6 +125,10 @@
     "value": 160,
     "rarity": "common",
     "equip_to": "Weapon",
+    "tags": [
+      "Sword",
+      "Blade"
+    ],
     "effects": [
       {
         "type": "damage",
@@ -117,6 +150,10 @@
     "value": 10,
     "rarity": "common",
     "equip_to": "Weapon2h",
+    "tags": [
+      "Staff",
+      "Blunt"
+    ],
     "effects": [
       {
         "type": "damage",
@@ -133,6 +170,10 @@
     "value": 30,
     "rarity": "common",
     "equip_to": "Weapon2h",
+    "tags": [
+      "Axe",
+      "Blade"
+    ],
     "effects": [
       {
         "type": "damage",
@@ -154,6 +195,10 @@
     "value": 65,
     "rarity": "common",
     "equip_to": "Weapon2h",
+    "tags": [
+      "Hammer",
+      "Blunt"
+    ],
     "effects": [
       {
         "type": "damage",
@@ -170,6 +215,10 @@
     "value": 110,
     "rarity": "common",
     "equip_to": "Weapon2h",
+    "tags": [
+      "Axe",
+      "Blade"
+    ],
     "effects": [
       {
         "type": "damage",
@@ -191,6 +240,10 @@
     "value": 185,
     "rarity": "common",
     "equip_to": "Weapon2h",
+    "tags": [
+      "Sword",
+      "Blade"
+    ],
     "effects": [
       {
         "type": "damage",
@@ -205,6 +258,27 @@
     ]
   },
   {
+    "id": "wooden_buckler",
+    "name": "Wooden Buckler",
+    "codex": "A small round shield of banded wood. It turns aside a blow or two before it splits.",
+    "level": 1,
+    "value": 10,
+    "rarity": "common",
+    "equip_to": "Shield",
+    "effects": [{ "type": "defend", "amount": 1 }]
+  },
+  {
+    "id": "iron_heater_shield",
+    "name": "Iron Heater Shield",
+    "codex": "A sturdy iron-faced shield, heavy on the arm but trustworthy when the blows come thick.",
+    "level": 3,
+    "value": 45,
+    "rarity": "common",
+    "equip_to": "Shield",
+    "tags": ["Heavy Armor"],
+    "effects": [{ "type": "defend", "amount": 2 }]
+  },
+  {
     "id": "leather_cap",
     "name": "Leather Cap",
     "codex": "A simple cap of boiled leather. It won't stop a blow, but it helps you keep your guard up.",
@@ -212,6 +286,9 @@
     "value": 6,
     "rarity": "common",
     "equip_to": "Head",
+    "tags": [
+      "Light Armor"
+    ],
     "effects": [
       {
         "type": "skill",
@@ -228,6 +305,9 @@
     "value": 20,
     "rarity": "common",
     "equip_to": "Head",
+    "tags": [
+      "Light Armor"
+    ],
     "effects": [
       {
         "type": "skill",
@@ -249,6 +329,9 @@
     "value": 45,
     "rarity": "common",
     "equip_to": "Head",
+    "tags": [
+      "Medium Armor"
+    ],
     "effects": [
       {
         "type": "skill",
@@ -265,6 +348,9 @@
     "value": 80,
     "rarity": "common",
     "equip_to": "Head",
+    "tags": [
+      "Heavy Armor"
+    ],
     "effects": [
       {
         "type": "defend",
@@ -281,6 +367,9 @@
     "value": 140,
     "rarity": "common",
     "equip_to": "Head",
+    "tags": [
+      "Heavy Armor"
+    ],
     "effects": [
       {
         "type": "defend",
@@ -302,6 +391,9 @@
     "value": 12,
     "rarity": "common",
     "equip_to": "Chest",
+    "tags": [
+      "Light Armor"
+    ],
     "effects": [
       {
         "type": "defend",
@@ -318,6 +410,9 @@
     "value": 30,
     "rarity": "common",
     "equip_to": "Chest",
+    "tags": [
+      "Light Armor"
+    ],
     "effects": [
       {
         "type": "defend",
@@ -339,6 +434,9 @@
     "value": 55,
     "rarity": "common",
     "equip_to": "Chest",
+    "tags": [
+      "Light Armor"
+    ],
     "effects": [
       {
         "type": "defend",
@@ -360,6 +458,9 @@
     "value": 100,
     "rarity": "common",
     "equip_to": "Chest",
+    "tags": [
+      "Medium Armor"
+    ],
     "effects": [
       {
         "type": "defend",
@@ -376,6 +477,9 @@
     "value": 170,
     "rarity": "common",
     "equip_to": "Chest",
+    "tags": [
+      "Heavy Armor"
+    ],
     "effects": [
       {
         "type": "defend",
@@ -397,6 +501,9 @@
     "value": 5,
     "rarity": "common",
     "equip_to": "Gloves",
+    "tags": [
+      "Light Armor"
+    ],
     "effects": [
       {
         "type": "skill",
@@ -413,6 +520,9 @@
     "value": 18,
     "rarity": "common",
     "equip_to": "Gloves",
+    "tags": [
+      "Light Armor"
+    ],
     "effects": [
       {
         "type": "skill",
@@ -429,6 +539,9 @@
     "value": 40,
     "rarity": "common",
     "equip_to": "Gloves",
+    "tags": [
+      "Light Armor"
+    ],
     "effects": [
       {
         "type": "skill",
@@ -445,6 +558,9 @@
     "value": 75,
     "rarity": "common",
     "equip_to": "Gloves",
+    "tags": [
+      "Medium Armor"
+    ],
     "effects": [
       {
         "type": "skill",
@@ -466,6 +582,9 @@
     "value": 130,
     "rarity": "common",
     "equip_to": "Gloves",
+    "tags": [
+      "Heavy Armor"
+    ],
     "effects": [
       {
         "type": "skill",
@@ -487,6 +606,9 @@
     "value": 5,
     "rarity": "common",
     "equip_to": "Legs",
+    "tags": [
+      "Light Armor"
+    ],
     "effects": [
       {
         "type": "skill",
@@ -503,6 +625,9 @@
     "value": 18,
     "rarity": "common",
     "equip_to": "Legs",
+    "tags": [
+      "Light Armor"
+    ],
     "effects": [
       {
         "type": "skill",
@@ -524,6 +649,9 @@
     "value": 40,
     "rarity": "common",
     "equip_to": "Legs",
+    "tags": [
+      "Light Armor"
+    ],
     "effects": [
       {
         "type": "skill",
@@ -540,6 +668,9 @@
     "value": 75,
     "rarity": "common",
     "equip_to": "Legs",
+    "tags": [
+      "Medium Armor"
+    ],
     "effects": [
       {
         "type": "skill",
@@ -561,6 +692,9 @@
     "value": 125,
     "rarity": "common",
     "equip_to": "Legs",
+    "tags": [
+      "Heavy Armor"
+    ],
     "effects": [
       {
         "type": "skill",
@@ -582,6 +716,9 @@
     "value": 5,
     "rarity": "common",
     "equip_to": "Feet",
+    "tags": [
+      "Light Armor"
+    ],
     "effects": [
       {
         "type": "skill",
@@ -598,6 +735,9 @@
     "value": 18,
     "rarity": "common",
     "equip_to": "Feet",
+    "tags": [
+      "Light Armor"
+    ],
     "effects": [
       {
         "type": "skill",
@@ -619,6 +759,9 @@
     "value": 40,
     "rarity": "common",
     "equip_to": "Feet",
+    "tags": [
+      "Light Armor"
+    ],
     "effects": [
       {
         "type": "skill",
@@ -635,6 +778,9 @@
     "value": 75,
     "rarity": "common",
     "equip_to": "Feet",
+    "tags": [
+      "Medium Armor"
+    ],
     "effects": [
       {
         "type": "skill",
@@ -656,6 +802,9 @@
     "value": 130,
     "rarity": "common",
     "equip_to": "Feet",
+    "tags": [
+      "Light Armor"
+    ],
     "effects": [
       {
         "type": "skill",
@@ -693,6 +842,9 @@
     "value": 4,
     "rarity": "common",
     "uses": 1,
+    "tags": [
+      "Tool"
+    ],
     "effects": [
       {
         "type": "skill",
@@ -710,6 +862,9 @@
     "value": 10,
     "rarity": "common",
     "uses": 1,
+    "tags": [
+      "Potion"
+    ],
     "effects": [
       {
         "type": "heal",
@@ -743,6 +898,9 @@
     "value": 20,
     "rarity": "common",
     "uses": 1,
+    "tags": [
+      "Potion"
+    ],
     "effects": [
       {
         "type": "heal",
@@ -759,6 +917,9 @@
     "value": 18,
     "rarity": "common",
     "uses": 1,
+    "tags": [
+      "Potion"
+    ],
     "effects": [
       {
         "type": "skill",
@@ -793,6 +954,9 @@
     "value": 35,
     "rarity": "common",
     "uses": 1,
+    "tags": [
+      "Potion"
+    ],
     "effects": [
       {
         "type": "heal",
@@ -809,6 +973,9 @@
     "value": 55,
     "rarity": "common",
     "uses": 1,
+    "tags": [
+      "Potion"
+    ],
     "effects": [
       {
         "type": "heal",

@@ -1,0 +1,40 @@
+[
+  {
+    "id": "stone_throw",
+    "name": "Stone Throw",
+    "codex": "A fist-sized stone, flung with more will than arm.",
+    "kind": "attack",
+    "cost": [{ "skill": "Arcana", "amount": 1 }],
+    "cooldown": 18,
+    "effects": [{ "type": "damage", "amount": 2, "damage_type": "Earth", "per_rank": 1 }],
+    "rank_at": [10, 30, 70],
+    "rank_bonus": { "3": [{ "type": "custom", "name": "weaken_enemy" }] },
+    "use_text": "You hurl a stone at the {enemy}."
+  },
+  {
+    "id": "thorn_armor",
+    "name": "Thorn Armor",
+    "codex": "Bark and bramble bloom across your skin. Strike it and bleed.",
+    "kind": "defense",
+    "guards": ["Physical"],
+    "cost": [{ "skill": "Arcana", "amount": 1 }],
+    "requirements": [{ "type": "not_equipped", "tags": ["Medium Armor", "Heavy Armor"] }],
+    "effects": [
+      { "type": "defend", "amount": 1, "damage_type": "Physical" },
+      { "type": "damage", "amount": 1, "damage_type": "Earth", "per_rank": 1 }
+    ],
+    "rank_at": [8, 24, 60],
+    "use_text": "Thorns lash out at the {enemy}!"
+  },
+  {
+    "id": "mending_moss",
+    "name": "Mending Moss",
+    "codex": "A poultice of moss that knits flesh, a little at a time.",
+    "kind": "misc",
+    "cost": [{ "skill": "Arcana", "amount": 1 }],
+    "cooldown": 25,
+    "effects": [{ "type": "heal", "amount": 2, "per_rank": 1 }],
+    "rank_at": [10, 30],
+    "use_text": "Cool moss settles over your wounds."
+  }
+]

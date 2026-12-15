@@ -1,0 +1,10 @@
+[
+  {
+    "id": "fire_elementalist",
+    "name": "Fire Elementalist",
+    "codex": "Those who learn to call flame rarely learn to stop calling it.",
+    "abilities": ["fire_bolt", "ember_ward", "cauterize"],
+    "cost": 150,
+    "starting_skills": { "combat": 1, "defense": 1, "arcana": 4, "thievery": 2 }
+  }
+]
