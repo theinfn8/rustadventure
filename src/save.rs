@@ -1,7 +1,7 @@
 //! Saved characters: one JSON file per character, named by number
 //! (char_001.json), so names can be anything and can repeat.
 //!
-//! Where the files go: a `saves` folder in the folder the game runs from, if one
+//! Where the files go: a `saves` folder next to the game's `data` folder, if one
 //! exists ("portable mode", handy while developing); otherwise the user's data
 //! folder (~/.local/share/rustadventure/saves on Linux, AppData\Roaming on
 //! Windows, Application Support on macOS).
@@ -79,7 +79,7 @@ static SAVES_DIR: OnceLock<PathBuf> = OnceLock::new();
 /// The saves folder, worked out once.
 pub fn saves_dir() -> &'static Path {
     SAVES_DIR.get_or_init(|| {
-        let portable = PathBuf::from(PORTABLE_DIR);
+        let portable = crate::data::app_dir().join(PORTABLE_DIR);
         if portable.is_dir() {
             return portable;
         }

@@ -1,5 +1,5 @@
-//! Abilities and the disciplines that group them: the read-only data, loaded
-//! from data/abilities/ and data/disciplines/, and its validation.
+//! Abilities and the disciplines that group them: the read-only data, and the
+//! checks for it. `data` loads them from abilities/ and disciplines/ folders.
 
 mod ability;
 mod condition;
@@ -9,80 +9,86 @@ pub use ability::{Ability, AbilityKind, ScaledEffect, SkillCost, MIN_COOLDOWN};
 pub use condition::Condition;
 pub use discipline::{validate_trainer, Discipline, TrainerOffer};
 
-use std::collections::{HashMap, HashSet};
-use std::error::Error;
-use std::fs;
-use std::path::Path;
+#[cfg(test)]
+mod tests {
+    use std::collections::HashSet;
+    use super::*;
+    use crate::combat::DamageType;
+    use crate::items::Effect;
 
-use serde::de::DeserializeOwned;
+    fn tags() -> HashSet<String> {
+        ["sword", "light armor", "medium armor", "heavy armor", "shield"].iter().map(|s| s.to_string()).collect()
+    }
 
-pub const ABILITIES_DIR: &str = "data/abilities";
-pub const DISCIPLINES_DIR: &str = "data/disciplines";
+    #[test]
+    fn sample_data() {
+        let _ = crate::data::init();
+        let data = crate::data::get();
 
-/// Everything loaded from the two folders.
-#[derive(Debug, Default)]
-pub struct AbilityData {
-    pub abilities: HashMap<String, Ability>,
-    pub disciplines: HashMap<String, Discipline>,
-}
+        let bolt = &data.abilities["fire_bolt"];
+        assert_eq!(bolt.max_rank(), 4);
+        assert_eq!(bolt.uses_for_rank(2), Some(10));
+        assert_eq!(bolt.uses_for_rank(4), Some(70));
+        assert_eq!(bolt.uses_for_rank(5), None);
+        assert_eq!(bolt.train_cost_for(3), Some(120));
+        assert_eq!(bolt.cooldown_at(1), Some(30));
+        assert_eq!(bolt.cooldown_at(4), Some(21));
+        match &bolt.effects_at(3)[0] { Effect::Damage { amount, .. } => assert_eq!(*amount, 5), e => panic!("{e:?}") }
 
-/// Loads and checks both folders. `known_tags` is every item tag, lowercase,
-/// so requirement tags can be checked against real items.
-pub fn load_all(known_tags: &HashSet<String>) -> Result<AbilityData, Box<dyn Error>> {
-    let mut abilities = HashMap::new();
-    for (path, list) in load_dir::<Ability>(ABILITIES_DIR)? {
-        for ability in list {
-            ability.validate(known_tags).map_err(|e| format!("{path}: {e}"))?;
-            insert_unique(&mut abilities, ability.id.clone(), (path.clone(), ability))?;
+        // Defaults when there are no lists.
+        let moss = &data.abilities["mending_moss"];
+        assert_eq!(moss.train_cost_for(2), Some(50));
+        let cauterize = &data.abilities["cauterize"];
+        assert_eq!(cauterize.max_rank(), 3);
+        assert_eq!(cauterize.uses_for_rank(3), Some(40));
+
+        // Rank bonuses appear from their rank on.
+        let stone = &data.abilities["stone_throw"];
+        assert_eq!(stone.effects_at(2).len(), 1);
+        assert_eq!(stone.effects_at(3).len(), 2);
+        assert_eq!(stone.effects_at(4).len(), 2);
+
+        // Wards and their guards; requirements.
+        let thorns = &data.abilities["thorn_armor"];
+        assert!(thorns.guards_against(DamageType::Physical) && !thorns.guards_against(DamageType::Fire));
+        assert!(thorns.cooldown_at(3).is_none());
+
+        // Trainer limits.
+        let offer: TrainerOffer = serde_json::from_str(r#"{"discipline":"fire_elementalist","max_rank":2,"max_ability_level":0}"#).unwrap();
+        assert_eq!(offer.rank_limit(bolt), 2);
+        assert!(!offer.teaches(bolt));
+        validate_trainer(&[offer.clone()], &data.disciplines).unwrap();
+        assert!(validate_trainer(&[offer.clone(), offer], &data.disciplines).is_err());
+        let bad: TrainerOffer = serde_json::from_str(r#"{"discipline":"necromancer"}"#).unwrap();
+        assert!(validate_trainer(&[bad], &data.disciplines).is_err());
+    }
+
+    fn check(json: &str) -> Result<(), String> {
+        let a: Ability = serde_json::from_str(json).map_err(|e| e.to_string())?;
+        a.validate(&tags())
+    }
+
+    #[test]
+    fn rejects_bad_abilities() {
+        let base = r#""id":"x","name":"X","codex":"","use_text":"""#;
+        let ok = format!(r#"{{{base},"kind":"attack","cooldown":10,"effects":[{{"type":"damage","amount":1,"damage_type":"Fire"}}]}}"#);
+        check(&ok).unwrap();
+        let cases = [
+            (r#""kind":"attack","effects":[{"type":"damage","amount":1,"damage_type":"Fire"}]"#, "need a cooldown"),
+            (r#""kind":"defense","cooldown":5,"effects":[{"type":"defend","amount":1}]"#, "no cooldown"),
+            (r#""kind":"attack","cooldown":5,"effects":[{"type":"heal","amount":1}]"#, "at least one damage"),
+            (r#""kind":"misc","cooldown":5,"effects":[{"type":"defend","amount":1}]"#, "can't be used"),
+            (r#""kind":"defense","effects":[{"type":"capacity","slots":1}]"#, "can't be used"),
+            (r#""kind":"misc","cooldown":5,"effects":[{"type":"cure","per_rank":1}]"#, "no amount"),
+            (r#""kind":"misc","cooldown":5,"effects":[{"type":"heal","amount":1}],"rank_at":[10,5]"#, "go up"),
+            (r#""kind":"misc","cooldown":5,"effects":[{"type":"heal","amount":1}],"rank_at":[10],"train_cost":[1,2]"#, "entries"),
+            (r#""kind":"misc","cooldown":5,"effects":[{"type":"heal","amount":1}],"rank_bonus":{"1":[]}"#, "rank_bonus"),
+            (r#""kind":"defense","effects":[{"type":"defend","amount":1}],"requirements":[{"type":"equipped","tags":["Dager"]}]"#, "isn't on any item"),
+            (r#""kind":"misc","cooldown":5,"effects":[]"#, "no effects"),
+        ];
+        for (fields, expect) in cases {
+            let err = check(&format!("{{{base},{fields}}}")).unwrap_err();
+            assert!(err.contains(expect), "{fields}\n  got: {err}");
         }
     }
-    let abilities: HashMap<String, Ability> =
-        abilities.into_iter().map(|(id, (_, a))| (id, a)).collect();
-
-    let mut disciplines = HashMap::new();
-    for (path, list) in load_dir::<Discipline>(DISCIPLINES_DIR)? {
-        for discipline in list {
-            discipline.validate(&abilities).map_err(|e| format!("{path}: {e}"))?;
-            insert_unique(&mut disciplines, discipline.id.clone(), (path.clone(), discipline))?;
-        }
-    }
-    let disciplines = disciplines.into_iter().map(|(id, (_, d))| (id, d)).collect();
-
-    Ok(AbilityData { abilities, disciplines })
-}
-
-/// Adds an entry, or fails naming both files when the id is already taken.
-fn insert_unique<T>(
-    map: &mut HashMap<String, (String, T)>,
-    id: String,
-    entry: (String, T),
-) -> Result<(), Box<dyn Error>> {
-    if let Some((first, _)) = map.get(&id) {
-        return Err(format!("{}: id '{id}' is already used in {first}", entry.0).into());
-    }
-    map.insert(id, entry);
-    Ok(())
-}
-
-/// Every .json file in a folder, each holding a list, in file-name order.
-/// A missing folder counts as empty, so the game still runs without abilities.
-fn load_dir<T: DeserializeOwned>(dir: &str) -> Result<Vec<(String, Vec<T>)>, Box<dyn Error>> {
-    if !Path::new(dir).is_dir() {
-        return Ok(Vec::new());
-    }
-    let mut paths: Vec<_> = fs::read_dir(dir)
-        .map_err(|e| format!("{dir}: {e}"))?
-        .filter_map(|entry| entry.ok().map(|e| e.path()))
-        .filter(|p| p.extension().is_some_and(|ext| ext == "json"))
-        .collect();
-    paths.sort();
-
-    let mut out = Vec::new();
-    for path in paths {
-        let name = path.to_string_lossy().into_owned();
-        let text = fs::read_to_string(&path).map_err(|e| format!("{name}: {e}"))?;
-        let list: Vec<T> = serde_json::from_str(&text).map_err(|e| format!("{name}: {e}"))?;
-        out.push((name, list));
-    }
-    Ok(out)
 }

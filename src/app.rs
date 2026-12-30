@@ -99,7 +99,16 @@ impl App {
 
     /// The game as it starts: on the title screen.
     pub fn at_title() -> Self {
-        Self { location: AppLocation::Title, ..Self::new() }
+        let mut app = Self { location: AppLocation::Title, ..Self::new() };
+        // Say which mods are in play, and what they changed.
+        let data = data::get();
+        if !data.mods.is_empty() {
+            app.log.system(format!("Mods loaded: {}.", data.mods.join(", ")));
+        }
+        for note in &data.load_notes {
+            app.log.system(note.clone());
+        }
+        app
     }
 
     pub fn run(&mut self, terminal: &mut DefaultTerminal) -> std::io::Result<()> {
