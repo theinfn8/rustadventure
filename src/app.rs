@@ -11,7 +11,7 @@ use crate::combat::{Enemy, EnemyEvent};
 use crate::character::InventoryItem;
 use crate::menus::{end_run, handle_key, trap_goes_off, ward_aftermath, ward_triggers};
 use crate::combat::DamageType;
-use crate::ui::{self, MessageLog, Popup, Spinner};
+use crate::ui::{self, MessageLog, Popup, Spinner, TextInput};
 use crate::town::Town;
 use crate::dungeon::ActiveTrap;
 
@@ -20,6 +20,8 @@ const HEART_RATE: Duration = Duration::from_millis(100);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AppLocation {
+    /// The title screen: new, load or delete a character. No character is in play.
+    Title,
     /// A location in the current town, by its position in town.json.
     Town(usize),
     Dungeon(DungeonLocation),
@@ -62,6 +64,12 @@ pub struct App {
     pub active_trap: Option<ActiveTrap>,
     /// The gear overview is open (on top of any other popup).
     pub gear_view: bool,
+    /// The save file this character belongs to. None on the title screen (and in tests).
+    pub save_id: Option<u32>,
+    /// A text box being typed in, drawn on top of everything.
+    pub text_input: Option<TextInput>,
+    /// The name typed for a new character, while their discipline is chosen.
+    pub pending_name: Option<String>,
 }
 
 impl App {
@@ -83,12 +91,19 @@ impl App {
             god_mode: false,
             active_trap: None,
             gear_view: false,
+            save_id: None,
+            text_input: None,
+            pending_name: None,
         }
+    }
+
+    /// The game as it starts: on the title screen.
+    pub fn at_title() -> Self {
+        Self { location: AppLocation::Title, ..Self::new() }
     }
 
     pub fn run(&mut self, terminal: &mut DefaultTerminal) -> std::io::Result<()> {
         let mut last_heartbeat = Instant::now();
-        self.log.log("Welcome to the adventure!");
 
         while self.running {
             terminal.draw(|frame| ui::render(self, frame))?;
@@ -115,6 +130,7 @@ impl App {
     /// Name used in messages, e.g. "You enter the guild."
     pub fn location_name(&self, location: AppLocation) -> &'static str {
         match location {
+            AppLocation::Title => "title screen",
             AppLocation::Town(i) => self.town.locations.get(i).map_or("town", |spot| spot.name.as_str()),
             AppLocation::Dungeon(_) => &self.town.dungeon.name,
         }
@@ -123,6 +139,7 @@ impl App {
     /// Text shown when arriving at a location.
     pub fn location_description(&self, location: AppLocation) -> Option<&'static str> {
         match location {
+            AppLocation::Title => None,
             AppLocation::Town(i) => self.town.locations.get(i).and_then(|spot| spot.description.as_deref()),
             AppLocation::Dungeon(DungeonLocation::Entrance) => Some(&self.town.dungeon.entrance),
             AppLocation::Dungeon(_) => None,

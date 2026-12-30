@@ -41,6 +41,8 @@ pub enum TownAction {
     EnterDungeon,
     Bank { service: BankService },
     Trainer { service: TrainerService },
+    /// Save and go to sleep, back to the title screen. Resting heals on the next load.
+    Sleep,
     /// Raise the character's level, if they have the XP and gold.
     RaiseLevel,
     /// Toggle god mode (testing aid).

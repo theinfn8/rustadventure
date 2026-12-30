@@ -29,6 +29,16 @@ pub enum PopupKind {
     Disciplines,
     /// Trainer: learn abilities and train ranks.
     AbilityRanks,
+    /// New character: choose a starting discipline.
+    StartingDiscipline,
+    /// Title screen: choose a save to load.
+    LoadCharacter,
+    /// Title screen: choose a save to delete.
+    DeleteCharacter,
+    /// Are you sure? Deletes this save file number.
+    ConfirmDelete(u32),
+    /// Quit without saving?
+    ConfirmQuit,
     /// Guild: choose where a new level's point goes.
     RaiseLevel,
     /// Every learned ability: use one (in a run) or read about it (in town).

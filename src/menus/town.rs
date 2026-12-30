@@ -105,6 +105,7 @@ pub(super) fn town_action(town: &Town, action: &'static TownAction) -> Action {
             TrainerService::SetWards => PopupKind::Slots(SlotRow::Wards),
         }),
         TownAction::RaiseLevel => Action::RaiseLevel,
+        TownAction::Sleep => Action::Sleep,
         TownAction::Pray => Action::Pray,
         TownAction::Travel { town } => Action::Travel(town),
         TownAction::Quit => Action::Quit,

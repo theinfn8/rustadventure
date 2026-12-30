@@ -38,7 +38,7 @@
         { "key": "r", "label": "(R)aise Level", "action": {"type": "raise_level"} },
         { "key": "u", "label": "R(u)mours", "action": {"type": "message", "text": "You listen in to the local rumours."} },
         { "key": "m", "label": "(M)essageboard", "action": {"type": "message", "text": "You read the messages on the messageboard."} },
-        { "key": "s", "label": "(S)leep", "action": {"type": "message", "text": "You head to your room for the night."} },
+        { "key": "s", "label": "(S)leep", "action": {"type": "sleep"} },
         { "key": "e", "label": "(E)xit", "action": {"type": "go_to", "location": "square"} }
       ]
     },

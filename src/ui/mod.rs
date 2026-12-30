@@ -3,9 +3,11 @@
 
 mod log;
 mod popup;
+mod text_input;
 
 pub use log::MessageLog;
 pub use popup::{Popup, PopupKind, Spinner};
+pub use text_input::{TextInput, TextPurpose};
 
 use popup::render_gear_view;
 use ratatui::layout::{Constraint, Layout, Margin, Spacing};
@@ -38,6 +40,10 @@ fn status_summary(app: &App) -> Option<Line<'static>> {
 }
 
 pub fn render(app: &mut App, frame: &mut Frame) {
+    if app.location == AppLocation::Title {
+        render_title(app, frame);
+        return;
+    }
     // The hint bar runs along the whole bottom; everything else sits above it.
     let [main, input] = Layout::vertical([
         Constraint::Fill(1),
@@ -126,7 +132,36 @@ pub fn render(app: &mut App, frame: &mut Frame) {
     if app.gear_view {
         render_gear_view(frame, &app.character);
     }
+    if let Some(input) = &app.text_input {
+        input.render(frame);
+    }
+}
 
+/// The title screen: the intro text above the message log, no character panels.
+fn render_title(app: &mut App, frame: &mut Frame) {
+    let [main, input] = Layout::vertical([Constraint::Fill(1), Constraint::Length(3)])
+        .spacing(Spacing::Overlap(1))
+        .areas(frame.area());
+    let intro = Paragraph::new(crate::menus::title_lines()).wrap(Wrap { trim: true });
+    let intro_height = intro.line_count(main.width.saturating_sub(4)) as u16 + 1;
+    let [top, bottom] = Layout::vertical([Constraint::Length(intro_height + 2), Constraint::Fill(1)])
+        .spacing(Spacing::Overlap(1))
+        .areas(main);
+    frame.render_widget(intro.block(Block::bordered().merge_borders(MergeStrategy::Exact).padding(ratatui::widgets::Padding::horizontal(1))), top);
+    let log = Paragraph::new(app.log.lines())
+        .wrap(Wrap { trim: true })
+        .block(Block::bordered().merge_borders(MergeStrategy::Exact));
+    frame.render_widget(log, bottom);
+    let hints = Paragraph::new(hint_text(app))
+        .block(Block::bordered().merge_borders(MergeStrategy::Exact));
+    frame.render_widget(hints, input);
+
+    if let Some(popup) = app.popup.as_mut() {
+        popup.render(frame);
+    }
+    if let Some(input) = &app.text_input {
+        input.render(frame);
+    }
 }
 
 /// A bordered box with the given title, matching the rest of the UI.
@@ -233,5 +268,6 @@ fn attack_readiness(app: &App) -> Line<'static> {
     let bar = format!("{}{}", "■".repeat(filled), "□".repeat(WIDTH as usize - filled));
     Line::from(format!(" Attack: {bar} "))
 }
+
 
 

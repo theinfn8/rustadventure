@@ -119,6 +119,8 @@ pub fn end_run(app: &mut App, how: RunEnd) {
             }
         }
     }
+    // Whatever happened, the result is kept.
+    autosave(app);
 }
 
 /// Add a run's XP to the character, up to the next level's threshold.

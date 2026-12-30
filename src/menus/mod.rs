@@ -8,6 +8,7 @@ mod dungeon;
 mod fight;
 mod guild;
 mod items;
+mod title;
 mod town;
 mod trainer;
 mod traps;
@@ -25,6 +26,7 @@ use dungeon::*;
 use fight::*;
 use guild::*;
 use items::*;
+use title::*;
 use town::*;
 use trainer::*;
 use traps::*;
@@ -32,6 +34,7 @@ use traps::*;
 // What the rest of the game uses from here.
 pub use ability_use::{ward_aftermath, ward_triggers};
 pub use dungeon::end_run;
+pub use title::{autosave, title_lines};
 pub use town::build_town_menu;
 pub use traps::{build_trap_menu, trap_goes_off};
 
@@ -49,6 +52,17 @@ pub enum Action {
     Flee,
     Search,
     /// Toggle god mode (testing aid).
+    /// Title screen: start naming a new character.
+    NewCharacter,
+    /// Title screen: list saves to load or delete.
+    OpenSaves(PopupKind),
+    /// Close the game straight away (title screen only; in game, Quit asks first).
+    Exit,
+    /// Finish or cancel typing in the text box.
+    TextConfirm,
+    TextCancel,
+    /// Save with the time and go back to the title screen.
+    Sleep,
     /// Open the Guild's level-up choice.
     RaiseLevel,
     Pray,
@@ -175,6 +189,9 @@ pub fn choices(app: &App) -> &'static [Choice] {
     if app.gear_view {
         return GEAR_VIEW;
     }
+    if app.text_input.is_some() {
+        return TEXT_INPUT;
+    }
     if app.spinner.is_some() {
         return SPINNER;
     }
@@ -183,6 +200,7 @@ pub fn choices(app: &App) -> &'static [Choice] {
     }
 
     match app.location {
+        AppLocation::Title => TITLE,
         AppLocation::Town(index) => crate::data::town_menu(&app.town.id, index),
         AppLocation::Dungeon(dungeon) => match dungeon {
             DungeonLocation::Monster => DUNGEON_MONSTER,
@@ -199,7 +217,8 @@ pub fn choices(app: &App) -> &'static [Choice] {
 }
 
 fn extra_choices(app: &App) -> &'static [Choice] {
-    if app.popup.is_some() || app.spinner.is_some() || app.gear_view { &[] } else { GLOBAL }
+    let busy = app.popup.is_some() || app.spinner.is_some() || app.gear_view || app.text_input.is_some();
+    if busy || app.location == AppLocation::Title { &[] } else { GLOBAL }
 }
 
 pub fn hint_text(app: &App) -> String {
@@ -214,6 +233,16 @@ pub fn hint_text(app: &App) -> String {
 
 pub fn handle_key(app: &mut App, key: KeyEvent) {
     if key.kind != KeyEventKind::Press {
+        return;
+    }
+
+    // Typing goes into the text box, letters exactly as typed.
+    if let (Some(input), KeyCode::Char(c)) = (app.text_input.as_mut(), key.code) {
+        input.push(c);
+        return;
+    }
+    if let (Some(input), KeyCode::Backspace) = (app.text_input.as_mut(), key.code) {
+        input.backspace();
         return;
     }
 
@@ -239,7 +268,13 @@ fn apply(app: &mut App, action: Action) {
         Action::GoToTownStart => go_to(app, app.town_start()),
         Action::Travel(town_id) => travel(app, town_id),
         Action::Message(text) => app.log.log(text.to_string()),
-        Action::Quit => app.running = false,
+        Action::Quit => ask_quit(app),
+        Action::Exit => app.running = false,
+        Action::NewCharacter => new_character(app),
+        Action::OpenSaves(kind) => open_saves(app, kind),
+        Action::TextConfirm => text_confirm(app),
+        Action::TextCancel => text_cancel(app),
+        Action::Sleep => sleep(app),
         // TODO: let the player pick any unlocked floor (the floor warp).
         Action::EnterFloor => start_floor(app, app.town.dungeon.first_floor),
         Action::NextRoom => {
@@ -369,6 +404,11 @@ fn on_popup_select(app: &mut App, kind: PopupKind, index: Option<usize>) {
         PopupKind::AbilityRanks => train_ability(app, index),
         PopupKind::AbilityBook => book_select(app, index),
         PopupKind::RaiseLevel => raise_level(app, index),
+        PopupKind::StartingDiscipline => starting_discipline_chosen(app, index),
+        PopupKind::LoadCharacter => load_chosen(app, index),
+        PopupKind::DeleteCharacter => delete_chosen(app, index),
+        PopupKind::ConfirmDelete(id) => confirm_delete(app, id, index),
+        PopupKind::ConfirmQuit => confirm_quit(app, index),
         PopupKind::Slots(row) => choose_slot(app, row, index),
         PopupKind::FillSlot(row, slot) => fill_slot(app, row, slot, index),
         // Gold amounts use the spinner, not a list (see on_spinner_confirm).

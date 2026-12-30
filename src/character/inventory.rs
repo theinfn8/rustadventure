@@ -87,6 +87,11 @@ impl Inventory {
         self.items.iter()
     }
 
+    /// Keep only the entries `keep` returns true for.
+    pub fn retain(&mut self, keep: impl FnMut(&InventoryItem) -> bool) {
+        self.items.retain(keep);
+    }
+
     pub fn get(&self, index: usize) -> Option<&InventoryItem> {
         self.items.get(index)
     }

@@ -15,6 +15,7 @@ use crate::town::{Town, TownAction};
 /// Shared data, used by every town.
 const SHARED_ITEMS: &str = "data/items.json";
 const TREASURE: &str = "data/treasure.json";
+const INTRO: &str = "data/intro.json";
 /// One folder per town: town.json, items.json (optional), mobs.json, bosses.json, themes.json.
 const TOWNS_DIR: &str = "data/towns";
 
@@ -24,8 +25,22 @@ pub const START_TOWN: &str = "greyhaven";
 /// Shared items can't be this rare or rarer: rare finds belong to a town.
 const MAX_SHARED_RARITY: Rarity = Rarity::Uncommon;
 
+/// The title screen's words (data/intro.json). Every field is optional.
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+#[serde(default)]
+pub struct Intro {
+    pub title: String,
+    pub subtitle: String,
+    /// Paragraphs shown under the title.
+    pub text: Vec<String>,
+    /// Shown when a new character arrives in town.
+    pub new_character: String,
+}
+
 /// Everything loaded from the data folder.
 pub struct GameData {
+    /// The title screen's words.
+    pub intro: Intro,
     /// Every item from every file, so any item ID resolves anywhere.
     pub items: HashMap<String, Item>,
     /// IDs of the shared items (data/items.json), which every town's dungeon can drop.
@@ -164,8 +179,10 @@ pub fn init() -> Result<(), Box<dyn Error>> {
             .map_err(|e| format!("{}/town.json: {e}", data.folder))?;
     }
 
+    let intro: Intro = if Path::new(INTRO).is_file() { load(INTRO)? } else { Intro::default() };
+
     GAME_DATA
-        .set(GameData { items, shared_item_ids, mobs, treasure, towns, abilities, disciplines })
+        .set(GameData { intro, items, shared_item_ids, mobs, treasure, towns, abilities, disciplines })
         .map_err(|_| "game data already initialized")?;
 
     // Menus point into the loaded town data, so they're built once it's in place.
@@ -255,6 +272,17 @@ pub fn get() -> &'static GameData {
 /// Any item, from any file.
 pub fn item(id: &str) -> Option<&'static Item> {
     get().items.get(id)
+}
+
+pub fn intro() -> &'static Intro {
+    &get().intro
+}
+
+/// Disciplines a new character can start with, by name.
+pub fn starting_disciplines() -> Vec<&'static Discipline> {
+    let mut list: Vec<_> = get().disciplines.values().filter(|d| d.is_starting_choice()).collect();
+    list.sort_by(|a, b| a.name.cmp(&b.name));
+    list
 }
 
 pub fn ability(id: &str) -> Option<&'static Ability> {
